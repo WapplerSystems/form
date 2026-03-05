@@ -1185,6 +1185,9 @@ export function renderPropertyGridEditor(editorConfiguration, editorHtml, collec
     if (propertyGridEditor.enableLabelFormElementSelectionButton || propertyGridEditor.enableValueFormElementSelectionButton) {
         propertyGridEditor.formElements = getFormElementSelectorEntries();
     }
+    // Ensure 'defaultValue' has a registered publisher topic so that
+    // set('defaultValue', ...) fires the 'core/formElement/somePropertyChanged' event.
+    getCurrentlySelectedFormElement().on(propertyPathPrefix + 'defaultValue', 'core/formElement/somePropertyChanged');
     propertyGridEditor.addEventListener(PropertyGridEditorUpdateEvent.eventName, (event) => {
         const entries = event.data;
         const defaultValues = [];
@@ -1208,10 +1211,14 @@ export function renderPropertyGridEditor(editorConfiguration, editorHtml, collec
             getCurrentlySelectedFormElement().set(propertyPathPrefix + 'defaultValue', defaultValues);
         }
         else {
-            getCurrentlySelectedFormElement().set(propertyPathPrefix + 'defaultValue', defaultValues[0] ?? '', true);
+            getCurrentlySelectedFormElement().set(propertyPathPrefix + 'defaultValue', defaultValues[0] ?? '');
         }
-        getCurrentlySelectedFormElement().set(propertyPathPrefix + editorConfiguration.propertyPath, newData);
-        validateCollectionElement(propertyPathPrefix + editorConfiguration.propertyPath, editorHtml);
+        const optionsPropertyPath = propertyPathPrefix + editorConfiguration.propertyPath;
+        const oldData = getCurrentlySelectedFormElement().get(optionsPropertyPath);
+        if (JSON.stringify(oldData) !== JSON.stringify(newData)) {
+            getCurrentlySelectedFormElement().set(optionsPropertyPath, newData);
+        }
+        validateCollectionElement(optionsPropertyPath, editorHtml);
     });
     validateCollectionElement(propertyPathPrefix + editorConfiguration.propertyPath, editorHtml);
 }
