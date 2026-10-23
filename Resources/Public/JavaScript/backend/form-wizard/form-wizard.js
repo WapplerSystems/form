@@ -33,7 +33,6 @@ let FormWizard = class FormWizard extends LitElement {
         super(...arguments);
         this.steps = [];
         this.errorMessage = null;
-        this.duplicateForm = null;
     }
     connectedCallback() {
         super.connectedCallback();
@@ -82,7 +81,7 @@ let FormWizard = class FormWizard extends LitElement {
     `;
     }
     handleStepSummary(event) {
-        if (this.duplicateForm === null) {
+        if (this.duplicateForm === undefined) {
             return;
         }
         event.detail.summaryData = [

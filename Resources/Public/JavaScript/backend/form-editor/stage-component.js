@@ -255,7 +255,7 @@ function addSortableEvents() {
                 getPublisherSubscriber().publish('view/stage/abstract/dnd/start', [e.item, e.item]);
             },
             onChange: function (e) {
-                let enclosingCompositeFormElement;
+                let enclosingCompositeFormElement = null;
                 const parentFormElementIdentifierPath = getAbstractViewParentFormElementIdentifierPathWithinDomElement(e.item);
                 if (parentFormElementIdentifierPath) {
                     enclosingCompositeFormElement = getFormEditorApp()
@@ -485,7 +485,7 @@ export function createAndAddAbstractViewFormElementToolbar(selectedFormElementDo
     if (stageItem) {
         return;
     }
-    const formElementTypeDefinition = getFormElementDefinition(formElement, undefined);
+    const formElementTypeDefinition = getFormElementDefinition(formElement);
     if (formElementTypeDefinition._isTopLevelFormElement) {
         return;
     }
@@ -572,7 +572,7 @@ export function renderPreviewStageArea(html) {
     stageDomElement.querySelector('form')?.addEventListener('submit', (e) => e.preventDefault());
     getAllFormElementDomElements().forEach(function (el) {
         const formElement = getFormEditorApp()
-            .getFormElementByIdentifierPath(el.dataset.elementIdentifierPath);
+            .getFormElementByIdentifierPath((el.dataset.elementIdentifierPath ?? ''));
         if (!getFormElementDefinition(formElement, '_isTopLevelFormElement')) {
             el.setAttribute('title', 'identifier: ' + formElement.get('identifier') + ' (type: ' + formElement.get('type') + ')');
         }

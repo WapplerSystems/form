@@ -85,7 +85,7 @@ function removeFormSetup(formManagerApp) {
                     });
                 }
             });
-            Modal.show(formManagerLabels.get('formManager.remove_form_title'), formManagerLabels.get('formManager.remove_form_message', { '0': element.dataset.formName }), Severity.error, modalButtons);
+            Modal.show(formManagerLabels.get('formManager.remove_form_title'), formManagerLabels.get('formManager.remove_form_message', { '0': element.dataset.formName ?? '' }), Severity.error, modalButtons);
         });
     });
 }
@@ -105,7 +105,7 @@ function duplicateFormSetup(formManagerApp) {
           ></typo3-backend-form-wizard>
       `;
             Modal.advanced({
-                title: formManagerLabels.get('formManager.duplicateFormWizard.step1.title', { '0': element.dataset.formName }),
+                title: formManagerLabels.get('formManager.duplicateFormWizard.step1.title', { '0': element.dataset.formName ?? '' }),
                 content: content,
                 severity: SeverityEnum.notice,
                 size: Modal.sizes.medium,
@@ -184,7 +184,7 @@ function showReferencesSetup(formManagerApp) {
                         document.location = e.currentTarget.href;
                     });
                 });
-                Modal.show(formManagerLabels.get('formManager.references.title', { '0': element.dataset.formName }), fragment, Severity.notice, modalButtons);
+                Modal.show(formManagerLabels.get('formManager.references.title', { '0': element.dataset.formName ?? '' }), fragment, Severity.notice, modalButtons);
             }).catch((error) => {
                 if (error instanceof AjaxResponse) {
                     Notification.error(error.response.statusText, String(error.response.status), 2);

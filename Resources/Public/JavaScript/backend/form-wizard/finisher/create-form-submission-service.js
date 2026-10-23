@@ -46,7 +46,7 @@ export class CreateFormSubmissionService {
         }
         return {
             success: false,
-            errors: [data?.message]
+            errors: [data?.message ?? '']
         };
     }
 }

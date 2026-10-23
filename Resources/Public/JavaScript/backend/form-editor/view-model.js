@@ -634,7 +634,7 @@ export function renderAbstractStageArea() {
         getStage().renderAbstractStageArea(undefined, callback);
     };
     const renderPostProcess = () => {
-        const formElementTypeDefinition = getFormElementDefinition(getCurrentlySelectedFormElement(), undefined);
+        const formElementTypeDefinition = getFormElementDefinition(getCurrentlySelectedFormElement());
         getStage().getAllFormElementDomElements().forEach(function (el) {
             el.addEventListener('mouseenter', function () {
                 getStage().getAllFormElementDomElements().forEach((other) => {
@@ -815,7 +815,7 @@ export function removePropertyCollectionElement(collectionElementIdentifier, col
  * Batch methods
  * ************************************************************/
 export function refreshSelectedElementItemsBatch() {
-    const formElementTypeDefinition = getFormElementDefinition(getCurrentlySelectedFormElement(), undefined);
+    const formElementTypeDefinition = getFormElementDefinition(getCurrentlySelectedFormElement());
     removeAllStageElementSelectionsBatch();
     removeAllStructureSelections();
     if (!getFormEditorApp().isRootFormElementSelected()) {
@@ -891,7 +891,8 @@ export function onAbstractViewDndChangeBatch(placeholderDomElement, parentFormEl
  * @throws 1472502237
  */
 export function onAbstractViewDndUpdateBatch(movedDomElement, movedFormElementIdentifierPath, previousFormElementIdentifierPath, nextFormElementIdentifierPath) {
-    let movedFormElement, parentFormElementIdentifierPath;
+    let movedFormElement;
+    let parentFormElementIdentifierPath;
     if (nextFormElementIdentifierPath) {
         movedFormElement = moveFormElement(movedFormElementIdentifierPath, 'before', nextFormElementIdentifierPath);
     }
@@ -931,7 +932,8 @@ export function onStructureDndChangeBatch(placeholderDomElement, parentFormEleme
  * @throws 1479048646
  */
 export function onStructureDndUpdateBatch(movedDomElement, movedFormElementIdentifierPath, previousFormElementIdentifierPath, nextFormElementIdentifierPath) {
-    let movedFormElement, parentFormElementIdentifierPath;
+    let movedFormElement;
+    let parentFormElementIdentifierPath;
     if (nextFormElementIdentifierPath) {
         movedFormElement = moveFormElement(movedFormElementIdentifierPath, 'before', nextFormElementIdentifierPath);
     }

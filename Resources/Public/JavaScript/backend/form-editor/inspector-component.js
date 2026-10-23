@@ -494,7 +494,7 @@ export function renderEditors(formElement, callback) {
     if (inspectorEl) {
         inspectorEl.replaceChildren();
     }
-    const formElementTypeDefinition = getFormElementDefinition(formElement, undefined);
+    const formElementTypeDefinition = getFormElementDefinition(formElement);
     if (!Array.isArray(formElementTypeDefinition.editors)) {
         return;
     }
@@ -527,7 +527,7 @@ export function renderEditors(formElement, callback) {
     }
 }
 export function renderCollectionElementEditors(collectionName, collectionElementIdentifier) {
-    let collapseWrapper, collapsePanel, collectionContainer;
+    let collapseWrapper = null, collapsePanel = null, collectionContainer;
     assert(getUtility().isNonEmptyString(collectionName), 'Invalid parameter "collectionName"', 1478354853);
     assert(getUtility().isNonEmptyString(collectionElementIdentifier), 'Invalid parameter "collectionElementIdentifier"', 1478354854);
     const collectionElementConfiguration = getFormEditorApp().getPropertyCollectionElementConfiguration(collectionElementIdentifier, collectionName);
@@ -1139,7 +1139,7 @@ export function renderPropertyGridEditor(editorConfiguration, editorHtml, collec
         const formElement = getCurrentlySelectedFormElement();
         const fullPropertyPath = propertyPathPrefix + editorConfiguration.propertyPath;
         const rawData = formElement.get(fullPropertyPath) || {};
-        let propertyEntries;
+        let propertyEntries = [];
         if (Array.isArray(rawData)) {
             // Handle array of objects: [{_label, _value}] or raw values
             propertyEntries = rawData.map((item, index) => ({
@@ -1428,7 +1428,7 @@ export function renderTypo3WinBrowserEditor(editorConfiguration, editorHtml, col
     renderDescription(editorConfiguration, editorHtml);
     const formEl = editorHtml.querySelector('form');
     if (formEl) {
-        formEl.name = editorConfiguration.propertyPath;
+        formEl.name = editorConfiguration.propertyPath ?? '';
     }
     Icons.getIcon(editorConfiguration.iconIdentifier, Icons.sizes.small).then(function (icon) {
         const imageEl = getHelper().getTemplatePropertyElement('image', editorHtml);

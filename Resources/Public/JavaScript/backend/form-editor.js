@@ -169,7 +169,7 @@ export class FormEditor {
             type: formElementType,
             identifier: identifier,
             label: formElementDefinition.label || formElementType
-        }, undefined, undefined, undefined, disablePublishersOnSet);
+        }, undefined, undefined, false, disablePublishersOnSet);
     }
     removeFormElement(_formElementToRemove, disablePublishersOnSet) {
         this.saveApplicationState();
