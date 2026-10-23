@@ -77,11 +77,11 @@ export class SettingsStep {
             ...(isPredefined
                 ? [
                     {
-                        value: prototypeLabel,
+                        value: prototypeLabel ?? '',
                         label: formManagerLabels.get('formManager.form_prototype')
                     },
                     {
-                        value: templateLabel,
+                        value: templateLabel ?? '',
                         label: formManagerLabels.get('formManager.form_template')
                     }
                 ]

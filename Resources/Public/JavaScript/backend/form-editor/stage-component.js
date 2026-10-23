@@ -423,7 +423,7 @@ export function getAbstractViewFormElementDomElement(formElement) {
  */
 export function createAbstractViewFormElementToolbar(formElement) {
     assert(typeof formElement === 'object' && formElement !== null && !Array.isArray(formElement), 'Invalid parameter "formElement"', 1479035778);
-    const formElementTypeDefinition = getFormElementDefinition(formElement, undefined);
+    const formElementTypeDefinition = getFormElementDefinition(formElement);
     if (formElementTypeDefinition._isTopLevelFormElement) {
         return null;
     }
@@ -447,7 +447,7 @@ export function createAbstractViewFormElementToolbar(formElement) {
  *   {@link createAbstractViewFormElementToolbar}.
  */
 function wireAbstractViewFormElementToolbarEventListeners(toolbar, formElement) {
-    const formElementTypeDefinition = getFormElementDefinition(formElement, undefined);
+    const formElementTypeDefinition = getFormElementDefinition(formElement);
     const qs = (id) => toolbar.querySelector(getHelper().getDomElementDataIdentifierSelector(id));
     if (formElementTypeDefinition._isCompositeFormElement) {
         getViewModel().hideComponent(qs('abstractViewToolbarNewElement'));

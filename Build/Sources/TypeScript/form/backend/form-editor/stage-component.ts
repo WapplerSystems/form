@@ -91,14 +91,14 @@ let formEditorApp: FormEditor | null = null;
 let stageDomElement: HTMLElement | null = null;
 
 function getFormEditorApp(): FormEditor {
-  return formEditorApp;
+  return formEditorApp!;
 }
 
 function getHelper(_configuration?: HelperConfiguration): typeof Helper {
   if (getUtility().isUndefinedOrNull(_configuration)) {
-    return Helper.setConfiguration(configuration);
+    return Helper.setConfiguration(configuration!);
   }
-  return Helper.setConfiguration(_configuration);
+  return Helper.setConfiguration(_configuration!);
 }
 
 function getUtility(): Utility {
@@ -296,7 +296,7 @@ function renderNestedSortableListItem(formElement: FormElement): HTMLElement {
  * @publish view/stage/abstract/dnd/update
  */
 function addSortableEvents(): void {
-  const sortableLists = stageDomElement.querySelectorAll<HTMLElement>('ol.' + getHelper().getDomElementClassName('sortable'));
+  const sortableLists = stageDomElement!.querySelectorAll<HTMLElement>('ol.' + getHelper().getDomElementClassName('sortable'));
   const draggableSelector = 'li:not(' + getHelper().getDomElementDataAttribute('noSorting', 'bracesWithKey') + ')';
   const handleSelector = 'div' + getHelper().getDomElementDataAttribute('elementIdentifier', 'bracesWithKey');
 
@@ -314,7 +314,7 @@ function addSortableEvents(): void {
       dragClass: 'formeditor-sortable-drag',
       ghostClass: 'formeditor-sortable-ghost',
       onStart: function (e) {
-        stageDomElement.classList.add('formeditor-is-dragging');
+        stageDomElement!.classList.add('formeditor-is-dragging');
         getPublisherSubscriber().publish('view/stage/abstract/dnd/start', [e.item as HTMLElement, e.item as HTMLElement]);
       },
       onChange: function (e) {
@@ -327,7 +327,7 @@ function addSortableEvents(): void {
         }
         getPublisherSubscriber().publish('view/stage/abstract/dnd/change', [
           e.item as HTMLElement,
-          parentFormElementIdentifierPath, enclosingCompositeFormElement
+          parentFormElementIdentifierPath, enclosingCompositeFormElement!
         ]);
       },
       onEnd: function (e) {
@@ -345,14 +345,14 @@ function addSortableEvents(): void {
         getPublisherSubscriber().publish('view/stage/abstract/dnd/stop', [
           getAbstractViewFormElementIdentifierPathWithinDomElement(item)
         ]);
-        stageDomElement.classList.remove('formeditor-is-dragging');
+        stageDomElement!.classList.remove('formeditor-is-dragging');
       },
     });
   });
 }
 
 export function getStageDomElement(): HTMLElement {
-  return stageDomElement;
+  return stageDomElement!;
 }
 
 /**
@@ -365,7 +365,7 @@ export function buildTitleByFormElement(formElement?: FormElement): HTMLElement 
   assert(typeof formElement === 'object' && formElement !== null && !Array.isArray(formElement), 'Invalid parameter "formElement"', 1479037151);
 
   const span = document.createElement('span');
-  span.textContent = formElement.get('label') ? formElement.get('label') : formElement.get('identifier');
+  span.textContent = formElement!.get('label') ? formElement!.get('label') : formElement!.get('identifier');
   return span;
 }
 
@@ -401,7 +401,7 @@ export function renderPagination(): void {
   const currentPage = getFormEditorApp().getCurrentlySelectedPageIndex() + 1;
   const paginationEl = qs('paginationTitle');
   if (paginationEl) {
-    paginationEl.textContent = getFormElementDefinition(getRootFormElement(), 'paginationTitle')
+    paginationEl.textContent = getFormElementDefinition(getRootFormElement(), 'paginationTitle')!
       .replace('{0}', currentPage.toString())
       .replace('{1}', pageCount);
   }
@@ -514,7 +514,7 @@ export function getAbstractViewFormElementDomElement(formElement?: FormElement |
 export function createAbstractViewFormElementToolbar(formElement: FormElement): HTMLElement | null {
   assert(typeof formElement === 'object' && formElement !== null && !Array.isArray(formElement), 'Invalid parameter "formElement"', 1479035778);
 
-  const formElementTypeDefinition = getFormElementDefinition(formElement, undefined);
+  const formElementTypeDefinition = getFormElementDefinition(formElement) as FormElementDefinition;
   if (formElementTypeDefinition._isTopLevelFormElement) {
     return null;
   }
@@ -548,7 +548,7 @@ export function createAbstractViewFormElementToolbar(formElement: FormElement): 
  *   {@link createAbstractViewFormElementToolbar}.
  */
 function wireAbstractViewFormElementToolbarEventListeners(toolbar: HTMLElement, formElement: FormElement): void {
-  const formElementTypeDefinition = getFormElementDefinition(formElement, undefined);
+  const formElementTypeDefinition = getFormElementDefinition(formElement) as FormElementDefinition;
 
   const qs = (id: string): HTMLElement | null =>
     toolbar.querySelector(getHelper().getDomElementDataIdentifierSelector(id));
@@ -600,7 +600,7 @@ export function createAndAddAbstractViewFormElementToolbar(
     return;
   }
 
-  const formElementTypeDefinition = getFormElementDefinition(formElement) as FormElementDefinition;
+  const formElementTypeDefinition = getFormElementDefinition(formElement!) as FormElementDefinition;
   if (formElementTypeDefinition._isTopLevelFormElement) {
     return;
   }
@@ -647,9 +647,9 @@ export function renderAbstractStageArea(pageIndex: number | undefined, callback:
   if (getUtility().isUndefinedOrNull(pageIndex)) {
     pageIndex = getFormEditorApp().getCurrentlySelectedPageIndex();
   }
-  stageDomElement.replaceChildren(renderFormDefinitionPageAsSortableList(pageIndex));
+  stageDomElement!.replaceChildren(renderFormDefinitionPageAsSortableList(pageIndex!));
 
-  stageDomElement.addEventListener('click', function(e) {
+  stageDomElement!.addEventListener('click', function(e) {
     const formElementIdentifierPath = (e.target as Element)
       .closest(getHelper().getDomElementDataAttribute('elementIdentifier', 'bracesWithKey'))
       ?.getAttribute(getHelper().getDomElementDataAttribute('elementIdentifier'));
@@ -659,10 +659,10 @@ export function renderAbstractStageArea(pageIndex: number | undefined, callback:
     ) {
       return;
     }
-    getPublisherSubscriber().publish('view/stage/element/clicked', [formElementIdentifierPath]);
+    getPublisherSubscriber().publish('view/stage/element/clicked', [formElementIdentifierPath!]);
   });
 
-  stageDomElement.addEventListener('keydown', function(e: KeyboardEvent) {
+  stageDomElement!.addEventListener('keydown', function(e: KeyboardEvent) {
     const target = (e.target as Element).closest<HTMLElement>('.formeditor-element[tabindex]');
     if (!target) {
       return;
@@ -673,7 +673,7 @@ export function renderAbstractStageArea(pageIndex: number | undefined, callback:
     }
   });
 
-  if (configuration.isSortable) {
+  if (configuration!.isSortable) {
     addSortableEvents();
   }
 
@@ -692,10 +692,10 @@ export function renderAbstractStageArea(pageIndex: number | undefined, callback:
  */
 export function renderPreviewStageArea(html: string): void {
   assert(getUtility().isNonEmptyString(html), 'Invalid parameter "html"', 1475424409);
-  stageDomElement.replaceChildren();
-  stageDomElement.innerHTML = html;
+  stageDomElement!.replaceChildren();
+  stageDomElement!.innerHTML = html;
 
-  stageDomElement.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLButtonElement>(
+  stageDomElement!.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLButtonElement>(
     'input, select, textarea, button'
   ).forEach((el) => {
     el.disabled = true;
@@ -704,7 +704,7 @@ export function renderPreviewStageArea(html: string): void {
     });
   });
 
-  stageDomElement.querySelector('form')?.addEventListener('submit', (e) => e.preventDefault());
+  stageDomElement!.querySelector('form')?.addEventListener('submit', (e) => e.preventDefault());
 
   getAllFormElementDomElements().forEach(function(el: HTMLElement) {
     const formElement = getFormEditorApp()
@@ -753,7 +753,7 @@ export function renderFormElementStageItem(formElement: FormElement, template: H
   stageItem.elementType = getFormElementDefinition(formElement, 'label');
   stageItem.elementIdentifier = formElement.get('identifier');
   stageItem.elementLabel = formElement.get('label') || formElement.get('identifier');
-  stageItem.elementIconIdentifier = getFormElementDefinition(formElement, 'iconIdentifier');
+  stageItem.elementIconIdentifier = getFormElementDefinition(formElement, 'iconIdentifier')!;
   stageItem.isHidden = formElement.get('renderingOptions.enabled') === false;
   // WapplerSystems fork: no insert/remove toolbar on a form opened for viewing.
   stageItem.readOnly = getFormEditorApp().isReadOnly();
@@ -928,7 +928,7 @@ export function eachTemplateProperty(
   template.querySelectorAll<HTMLElement>(
     getHelper().getDomElementDataAttribute('templateProperty', 'bracesWithKey')
   ).forEach(function(element: HTMLElement) {
-    const propertyPath = element.getAttribute(getHelper().getDomElementDataAttribute('templateProperty'));
+    const propertyPath = element.getAttribute(getHelper().getDomElementDataAttribute('templateProperty'))!;
     const propertyValue = formElement.get(propertyPath);
     if (typeof callback === 'function') {
       callback(propertyPath, propertyValue, element);
@@ -973,7 +973,7 @@ export function renderSimpleTemplate(formElement: FormElement, template: HTMLEle
   const overlayIdentifier = formElement.get('renderingOptions.enabled') === false ? 'overlay-hidden' : null;
 
   Icons.getIcon(
-    getFormElementDefinition(formElement, 'iconIdentifier'),
+    getFormElementDefinition(formElement, 'iconIdentifier')!,
     Icons.sizes.small,
     overlayIdentifier,
     Icons.states.default,
@@ -1081,7 +1081,7 @@ export function renderSelectTemplates(formElement: FormElement, template: HTMLEl
 
   const propertyPath = template.querySelector(multiValueContainerSel)
     ?.getAttribute(getHelper().getDomElementDataAttribute('templateProperty'));
-  const propertyValue = formElement.get(propertyPath);
+  const propertyValue = formElement.get(propertyPath!);
 
   const appendMultiValue = (label: string, value: string, defaultValue: Record<string, string>) => {
     let isPreselected = false;
@@ -1144,7 +1144,7 @@ export function renderFileUploadTemplates(formElement: FormElement, template: HT
 
   const propertyPath = template.querySelector(multiValueContainerSel)
     ?.getAttribute(getHelper().getDomElementDataAttribute('templateProperty'));
-  const propertyValue = formElement.get(propertyPath);
+  const propertyValue = formElement.get(propertyPath!);
 
   const appendMultiValue = function(value: string) {
     const rowTemplate = multiValueTemplateContent?.cloneNode(true) as HTMLElement | null;
