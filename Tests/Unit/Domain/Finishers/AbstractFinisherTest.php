@@ -354,6 +354,7 @@ final class AbstractFinisherTest extends UnitTestCase
         self::assertSame('mr', $subject->parseOption('subject'));
     }
 
+<<<<<<< HEAD
     /**
      * WapplerSystems fork: a finisher can be built outside the DI container, so
      * the resolver may be missing. Upstream's non-nullable property made that a
@@ -367,6 +368,8 @@ final class AbstractFinisherTest extends UnitTestCase
         self::assertSame('mr', $subject->parseOptionAsDisplayValue('subject'));
     }
 
+=======
+>>>>>>> c727b5c7 ([SECURITY] Resolve finisher option placeholders only once)
     #[Test]
     public function parseOptionDoesNotResolveReferencesWithinSubmittedValues(): void
     {
