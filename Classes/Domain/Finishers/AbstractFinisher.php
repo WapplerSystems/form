@@ -304,7 +304,7 @@ abstract class AbstractFinisher implements FinisherInterface, LoggerAwareInterfa
                                 ? $this->options['translation']
                                 : [];
 
-            $optionValue = $this->translateFinisherOption(
+            $translatedValue = $this->translateFinisherOption(
                 $optionValue,
                 $formRuntime,
                 $optionName,
@@ -312,7 +312,11 @@ abstract class AbstractFinisher implements FinisherInterface, LoggerAwareInterfa
                 $translationOptions
             );
 
-            $optionValue = $this->substituteReferences($optionValue, $formRuntime, $resolveDisplayValues);
+            // Only substitute references of a translation, never of the already
+            // substituted (and possibly submitted) option value
+            if ($translatedValue !== $optionValue) {
+                $optionValue = $this->substituteReferences($translatedValue, $formRuntime, $resolveDisplayValues);
+            }
         }
 
         if (empty($optionValue)) {
