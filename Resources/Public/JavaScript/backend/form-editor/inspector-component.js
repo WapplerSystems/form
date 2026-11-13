@@ -109,6 +109,7 @@ const defaultConfiguration = {
 };
 let configuration = null;
 let formEditorApp = null;
+let renderedFormElementIdentifierPath = null;
 function getFormEditorApp() {
     return formEditorApp;
 }
@@ -482,6 +483,14 @@ export function renderEditors(formElement, callback) {
         formElement = getCurrentlySelectedFormElement();
     }
     const inspectorEl = getInspectorDomElement();
+    const scrollContainer = inspectorEl?.closest('.formeditor-inspector-inner');
+    const formElementIdentifierPath = typeof formElement === 'string'
+        ? formElement
+        : formElement.get('__identifierPath');
+    const scrollTop = formElementIdentifierPath === renderedFormElementIdentifierPath
+        ? scrollContainer?.scrollTop ?? 0
+        : 0;
+    renderedFormElementIdentifierPath = formElementIdentifierPath;
     if (inspectorEl) {
         inspectorEl.replaceChildren();
     }
@@ -512,6 +521,9 @@ export function renderEditors(formElement, callback) {
     }
     if (typeof callback === 'function') {
         callback();
+    }
+    if (scrollContainer) {
+        scrollContainer.scrollTop = scrollTop;
     }
 }
 export function renderCollectionElementEditors(collectionName, collectionElementIdentifier) {
@@ -1589,6 +1601,7 @@ export function renderDescription(editorConfiguration, editorHtml) {
 }
 export function bootstrap(_formEditorApp, customConfiguration) {
     formEditorApp = _formEditorApp;
+    renderedFormElementIdentifierPath = null;
     configuration = merge({}, defaultConfiguration, customConfiguration ?? {});
     Helper.bootstrap(formEditorApp);
     return this;
