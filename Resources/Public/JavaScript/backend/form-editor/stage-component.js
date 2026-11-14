@@ -181,7 +181,7 @@ function renderNestedSortableListItem(formElement) {
     else {
         templateEl.classList.add('formeditor-element');
         templateEl.setAttribute('tabindex', '0');
-        templateEl.setAttribute('role', 'button');
+        templateEl.setAttribute('role', 'group');
         templateEl.setAttribute('aria-label', (formElement.get('label') || formElement.get('identifier')) + ' (' + getFormElementDefinition(formElement, 'label') + ')');
     }
     if (formElement.get('renderingOptions.enabled') === false) {
@@ -527,7 +527,8 @@ export function renderAbstractStageArea(pageIndex, callback) {
     }
     stageDomElement.replaceChildren(renderFormDefinitionPageAsSortableList(pageIndex));
     stageDomElement.addEventListener('click', function (e) {
-        if (e.target.closest('.formeditor-element-toolbar-right')) {
+        if (e.target.closest('.formeditor-element-toolbar-right')
+            && !e.target.closest('.formeditor-element-toolbar-edit')) {
             return;
         }
         const formElementIdentifierPath = e.target
@@ -540,8 +541,8 @@ export function renderAbstractStageArea(pageIndex, callback) {
         getPublisherSubscriber().publish('view/stage/element/clicked', [formElementIdentifierPath]);
     });
     stageDomElement.addEventListener('keydown', function (e) {
-        const target = e.target.closest('.formeditor-element[tabindex]');
-        if (!target) {
+        const target = e.target;
+        if (!target.matches('.formeditor-element[tabindex]')) {
             return;
         }
         if (e.key === 'Enter' || e.key === ' ') {
