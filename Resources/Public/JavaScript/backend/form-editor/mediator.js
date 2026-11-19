@@ -233,7 +233,10 @@ function subscribeEvents() {
             getViewModel().addAbstractViewValidationResults();
             getViewModel().showInspectorSidebar();
             getViewModel().renderInspectorEditors();
-            getViewModel().focusFirstInspectorInput();
+            getViewModel().focusInspectorSidebar();
+        }
+        else {
+            getViewModel().showInspectorSidebar();
         }
     });
     /**
@@ -354,7 +357,7 @@ function subscribeEvents() {
             getViewModel().addAbstractViewValidationResults();
             getViewModel().showInspectorSidebar();
             getViewModel().renderInspectorEditors();
-            getViewModel().focusFirstInspectorInput();
+            getViewModel().focusInspectorSidebar();
         }
     });
     /**

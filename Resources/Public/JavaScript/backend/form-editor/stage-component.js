@@ -527,6 +527,9 @@ export function renderAbstractStageArea(pageIndex, callback) {
     }
     stageDomElement.replaceChildren(renderFormDefinitionPageAsSortableList(pageIndex));
     stageDomElement.addEventListener('click', function (e) {
+        if (e.target.closest('.formeditor-element-toolbar-right')) {
+            return;
+        }
         const formElementIdentifierPath = e.target
             .closest(getHelper().getDomElementDataAttribute('elementIdentifier', 'bracesWithKey'))
             ?.getAttribute(getHelper().getDomElementDataAttribute('elementIdentifier'));
