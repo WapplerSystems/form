@@ -25,10 +25,7 @@ export function assert(test, message, messageCode) {
         if (messageCode) {
             message = message + ' (' + messageCode + ')';
         }
-        if ('undefined' !== typeof Error) {
-            throw new Error(message);
-        }
-        throw message;
+        throw new Error(message);
     }
 }
 export class Utility {
