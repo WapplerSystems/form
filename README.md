@@ -1320,7 +1320,7 @@ changelog for that. Short SHAs are on `release/v14`; `#n` refers to a pull reque
   browser now fetches a fresh token per page view from `/_form/challenge/`, each token is
   accepted once and expires after a day, and the fill-time check's token age becomes the
   real time since the page was opened. The page stays cacheable. Flush the page cache
-  after updating.
+  after updating (`4acdf46b`).
 
 ### 2026-11
 
