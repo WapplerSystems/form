@@ -14,12 +14,18 @@ namespace TYPO3\CMS\Form\Tests\Unit\Security;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Cache\Backend\TransientMemoryBackend;
+use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\Cache\Frontend\VariableFrontend;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Form\Security\FormChallengeService;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 final class FormChallengeServiceTest extends UnitTestCase
 {
+    // The transient cache backend pulls in the LogManager singleton.
+    protected bool $resetSingletonInstances = true;
+
     private FormChallengeService $subject;
 
     protected function setUp(): void
@@ -184,5 +190,95 @@ final class FormChallengeServiceTest extends UnitTestCase
             FormChallengeService::DEFAULT_OBFUSCATION_METHOD,
             $this->subject->normalizeMethod('does-not-exist')
         );
+    }
+
+    /**
+     * Two service instances on one shared cache stand for two requests: the
+     * singleton lives per request, the cache across them.
+     */
+    private function serviceWithSharedCache(VariableFrontend $cache): FormChallengeService
+    {
+        $cacheManager = $this->createStub(CacheManager::class);
+        $cacheManager->method('getCache')->willReturn($cache);
+        return new FormChallengeService(new HashService(), $cacheManager);
+    }
+
+    private function newUsedTokenCache(): VariableFrontend
+    {
+        return new VariableFrontend(FormChallengeService::CACHE_IDENTIFIER, new TransientMemoryBackend());
+    }
+
+    #[Test]
+    public function aTokenIsAcceptedOnlyOnce(): void
+    {
+        // The hole this closes: a token taken from the page cache verified for
+        // every submission until the cache expired.
+        $cache = $this->newUsedTokenCache();
+        $token = $this->serviceWithSharedCache($cache)->createToken('ContactForm');
+
+        self::assertNotNull($this->serviceWithSharedCache($cache)->consumeToken($token, 'ContactForm'));
+        self::assertNull($this->serviceWithSharedCache($cache)->consumeToken($token, 'ContactForm'));
+    }
+
+    #[Test]
+    public function aSecondValidationInTheSameRequestDoesNotRejectTheToken(): void
+    {
+        $subject = $this->serviceWithSharedCache($this->newUsedTokenCache());
+        $token = $subject->createToken('ContactForm', 1700000000);
+
+        self::assertSame(1700000000, $subject->consumeToken($token, 'ContactForm', 0, 1700000010));
+        self::assertSame(1700000000, $subject->consumeToken($token, 'ContactForm', 0, 1700000010));
+    }
+
+    #[Test]
+    public function consumingOneTokenLeavesOthersOfTheSameFormValid(): void
+    {
+        $cache = $this->newUsedTokenCache();
+        $issuer = $this->serviceWithSharedCache($cache);
+        $first = $issuer->createToken('ContactForm');
+        $second = $issuer->createToken('ContactForm');
+
+        self::assertNotNull($this->serviceWithSharedCache($cache)->consumeToken($first, 'ContactForm'));
+        self::assertNotNull($this->serviceWithSharedCache($cache)->consumeToken($second, 'ContactForm'));
+    }
+
+    #[Test]
+    public function consumeAppliesTheBuiltInLifetimeEvenWithoutAMaxAge(): void
+    {
+        $subject = $this->serviceWithSharedCache($this->newUsedTokenCache());
+        $now = 1700000000;
+        $token = $subject->createToken('ContactForm', $now - FormChallengeService::TOKEN_LIFETIME - 1);
+
+        self::assertNull($subject->consumeToken($token, 'ContactForm', 0, $now));
+    }
+
+    #[Test]
+    public function aShorterMaxAgeWinsOverTheBuiltInLifetime(): void
+    {
+        $subject = $this->serviceWithSharedCache($this->newUsedTokenCache());
+        $now = 1700000000;
+
+        self::assertNull($subject->consumeToken($subject->createToken('ContactForm', $now - 901), 'ContactForm', 900, $now));
+        self::assertSame($now - 899, $subject->consumeToken($subject->createToken('ContactForm', $now - 899), 'ContactForm', 900, $now));
+    }
+
+    #[Test]
+    public function aRejectedTokenIsNotRemembered(): void
+    {
+        // A token for the wrong form must not burn the right form's token.
+        $cache = $this->newUsedTokenCache();
+        $token = $this->serviceWithSharedCache($cache)->createToken('ContactForm');
+
+        self::assertNull($this->serviceWithSharedCache($cache)->consumeToken($token, 'NewsletterForm'));
+        self::assertNotNull($this->serviceWithSharedCache($cache)->consumeToken($token, 'ContactForm'));
+    }
+
+    #[Test]
+    public function withoutACacheTheTokenIsStillVerified(): void
+    {
+        $token = $this->subject->createToken('ContactForm');
+
+        self::assertNotNull($this->subject->consumeToken($token, 'ContactForm'));
+        self::assertNull($this->subject->consumeToken('forged.token', 'ContactForm'));
     }
 }

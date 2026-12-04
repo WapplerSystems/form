@@ -12,6 +12,9 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Form\Security;
 
+use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\Cache\Exception\NoSuchCacheException;
+use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Crypto\HashAlgo;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\SingletonInterface;
@@ -31,23 +34,34 @@ use TYPO3\CMS\Core\SingletonInterface;
  * the challenge back submits a string whose signature does not verify, because
  * the obfuscation mangled it.
  *
- * Why it is stateless
- * -------------------
- * Everything needed for verification is inside the token, so nothing has to be
- * kept in the session. That matters because the *initial* render of a form goes
- * through the cacheable `render` action (see ExtensionUtility::configurePlugin()
- * in ext_localconf.php — only `perform` is non-cacheable), i.e. the challenge is
- * baked into the page cache and may be served to many visitors over the cache
- * lifetime. A session-bound or single-use token would break exactly there — the
- * mistake the honeypot avoids by storing its random field name in the session
- * and accepting that it is per-session, not per-request.
+ * Where the token comes from
+ * --------------------------
+ * The initial render of a form goes through the cacheable `render` action (see
+ * ExtensionUtility::configurePlugin() in ext_localconf.php — only `perform` is
+ * non-cacheable). A token written into that markup would be baked into the page
+ * cache and handed to every visitor for the cache lifetime: one scrape of the
+ * page yields a token that verifies for days. On a production site in 12/2026 a bot
+ * did exactly that — about 90 newsletter sign-ups a day sailed through challenge
+ * and fill-time check with a 16-hour-old token.
  *
- * The consequence is that a token stays valid for as long as its `maxAge`
- * allows, which is why `maxAge` defaults to 0 (no expiry check): a max age
- * shorter than the page cache lifetime would reject legitimate submissions from
- * a cached page. Set it only if the page hosting the form is uncached or has a
- * known, shorter lifetime. The security property this shield provides is
- * "a JavaScript engine ran and transformed the challenge", not freshness.
+ * So a cached render no longer carries a token at all. The island names the
+ * ChallengeEndpoint instead, and the browser fetches a fresh token per page view
+ * (see challenge.js). Only an uncached render — the re-render after a submission,
+ * i.e. a POST — inlines one, since that markup is produced per request anyway.
+ *
+ * Single use and lifetime
+ * -----------------------
+ * Because every token is now issued per page view, it can be held to that:
+ * consumeToken() accepts a token once and remembers it in the `form_challenge`
+ * cache until it would have expired anyway (TOKEN_LIFETIME, one day, or the
+ * validator's shorter `maxAge`). A replayed token is rejected. The issue time is
+ * the server's own and now really is when the visitor opened the page, which is
+ * what gives MinimumFillTimeValidator's token-age check its teeth.
+ *
+ * What it still does not stop is a client that does the full dance per
+ * submission — fetch, wait, reverse, post. That costs a bot a request and a few
+ * seconds per sign-up instead of nothing; against a real browser farm only a
+ * captcha helps.
  *
  * The token is bound to the form identifier, so a challenge harvested from one
  * form cannot be replayed against another.
@@ -98,8 +112,34 @@ class FormChallengeService implements SingletonInterface
      */
     public const FILL_TIME_FIELD = 'tx_form_fill_time';
 
+    /**
+     * Upper bound on a token's age in seconds, applied on top of any `maxAge`.
+     * Tokens are issued per page view now, so a day is far more than a visitor
+     * needs — and it bounds how long a consumed token has to be remembered.
+     */
+    public const TOKEN_LIFETIME = 86400;
+
+    /**
+     * Cache that remembers consumed tokens. Registered in ext_localconf.php.
+     */
+    public const CACHE_IDENTIFIER = 'form_challenge';
+
+    /**
+     * Tokens consumed during this request, so a second validation run within
+     * the same request (multi-step forms, repeated dispatch) does not reject a
+     * token the first run has just accepted.
+     *
+     * @var array<string, int>
+     */
+    private array $consumedInThisRequest = [];
+
+    private ?FrontendInterface $usedTokenCache = null;
+
+    private bool $usedTokenCacheResolved = false;
+
     public function __construct(
         private readonly HashService $hashService,
+        private readonly ?CacheManager $cacheManager = null,
     ) {}
 
     /**
@@ -114,10 +154,10 @@ class FormChallengeService implements SingletonInterface
             [
                 'f' => $formIdentifier,
                 't' => $issuedAt ?? time(),
-                // A nonce keeps two renders of the same form in the same second
-                // from producing the identical challenge string. It carries no
-                // meaning for verification.
-                'n' => bin2hex(random_bytes(6)),
+                // A nonce keeps two tokens for the same form in the same second
+                // apart - which single use depends on: two visitors must never
+                // share a token.
+                'n' => bin2hex(random_bytes(12)),
             ],
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
         );
@@ -180,6 +220,58 @@ class FormChallengeService implements SingletonInterface
         }
 
         return $issuedAt;
+    }
+
+    /**
+     * Verifies a submitted token and marks it as used. A token is accepted once;
+     * replaying it — the attack the cached challenge allowed — returns NULL.
+     *
+     * The age limit is TOKEN_LIFETIME, or `$maxAge` when that is shorter.
+     *
+     * @return int|null The token's issue time on success, NULL otherwise.
+     */
+    public function consumeToken(string $token, string $formIdentifier, int $maxAge = 0, ?int $now = null): ?int
+    {
+        $now ??= time();
+        $effectiveMaxAge = $maxAge > 0 ? min($maxAge, self::TOKEN_LIFETIME) : self::TOKEN_LIFETIME;
+        $issuedAt = $this->verifyToken($token, $formIdentifier, $effectiveMaxAge, $now);
+        if ($issuedAt === null) {
+            return null;
+        }
+
+        // The signature already verified, so the payload part identifies the
+        // token uniquely (form, issue time, nonce).
+        $entryIdentifier = hash('sha256', substr($token, 0, (int)strrpos($token, '.')));
+        if (isset($this->consumedInThisRequest[$entryIdentifier])) {
+            return $issuedAt;
+        }
+
+        $cache = $this->getUsedTokenCache();
+        if ($cache !== null) {
+            if ($cache->has($entryIdentifier)) {
+                return null;
+            }
+            // Remember it exactly as long as it could still verify.
+            $cache->set($entryIdentifier, $issuedAt, [], max(1, $issuedAt + $effectiveMaxAge - $now));
+        }
+        $this->consumedInThisRequest[$entryIdentifier] = $issuedAt;
+
+        return $issuedAt;
+    }
+
+    private function getUsedTokenCache(): ?FrontendInterface
+    {
+        if (!$this->usedTokenCacheResolved) {
+            $this->usedTokenCacheResolved = true;
+            try {
+                $this->usedTokenCache = $this->cacheManager?->getCache(self::CACHE_IDENTIFIER);
+            } catch (NoSuchCacheException) {
+                // Without the cache registration the token is still checked for
+                // signature and age; single use then only holds per request.
+                $this->usedTokenCache = null;
+            }
+        }
+        return $this->usedTokenCache;
     }
 
     /**

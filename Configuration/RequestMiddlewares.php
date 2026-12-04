@@ -8,6 +8,7 @@ declare(strict_types=1);
  * so any entry here is fork-added. Document each entry inline.
  */
 
+use TYPO3\CMS\Form\Middleware\ChallengeEndpoint;
 use TYPO3\CMS\Form\Middleware\PasswordPolicyEndpoint;
 
 return [
@@ -28,6 +29,18 @@ return [
         // page-not-found lookup.
         'wapplersystems/form/password-policy' => [
             'target' => PasswordPolicyEndpoint::class,
+            'after' => ['typo3/cms-frontend/site'],
+            'before' => [
+                'typo3/cms-frontend/base-redirect-resolver',
+                'typo3/cms-frontend/page-resolver',
+            ],
+        ],
+        // WapplerSystems fork: hands out the spam-shield challenge token per
+        // page view under /_form/challenge/, so the form markup can stay in the
+        // page cache without carrying a shared, replayable token. Same ordering
+        // and reasoning as the password-policy endpoint above.
+        'wapplersystems/form/challenge' => [
+            'target' => ChallengeEndpoint::class,
             'after' => ['typo3/cms-frontend/site'],
             'before' => [
                 'typo3/cms-frontend/base-redirect-resolver',

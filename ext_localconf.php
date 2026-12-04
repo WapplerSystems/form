@@ -44,6 +44,17 @@ $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ext/form']['afterFormStateInitialized
 // Add validation call for input which contains email or form element identifier
 $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['tce']['formevals'][EmailOrFormElementIdentifier::class] = '';
 
+// Fork: remembers consumed spam-shield challenge tokens, so each token is
+// accepted once (FormChallengeService::consumeToken()). File backend on purpose:
+// it needs no schema update on deploy. Entries expire with the token (at most a
+// day); the scheduler's caching-framework garbage collection removes the files.
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['form_challenge'] ??= [
+    'frontend' => \TYPO3\CMS\Core\Cache\Frontend\VariableFrontend::class,
+    'backend' => \TYPO3\CMS\Core\Cache\Backend\FileBackend::class,
+    'options' => ['defaultLifetime' => 86400],
+    'groups' => ['system'],
+];
+
 // Register FE plugin
 ExtensionUtility::configurePlugin('Form', 'Formframework', [FormFrontendController::class => ['render', 'perform']], [FormFrontendController::class => ['perform']]);
 

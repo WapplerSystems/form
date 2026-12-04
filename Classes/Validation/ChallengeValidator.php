@@ -21,8 +21,8 @@ use TYPO3\CMS\Form\Security\FormChallengeService;
  * The counterpart of InjectFormChallenge (rendering) and challenge.js (client).
  * All this validator does is take the token the client wrote into the hidden
  * response field and hand it to FormChallengeService for signature, form-binding
- * and age verification — see that class for why the scheme is stateless and what
- * it does and does not prove.
+ * age and single-use verification — see that class for where the token comes
+ * from and what it does and does not prove.
  *
  * A client that never ran the JavaScript submits an empty response and is
  * rejected; a client that copied the challenge string verbatim submits a value
@@ -70,7 +70,7 @@ final class ChallengeValidator extends AbstractFormAwareValidator
         ],
         'maxAge' => [
             0,
-            'Maximum age of the challenge in seconds; 0 disables the age check. Keep 0 unless the page holding the form is uncached — a max age below the page cache lifetime rejects legitimate submissions.',
+            'Maximum age of the challenge token in seconds; 0 means the built-in limit of one day (FormChallengeService::TOKEN_LIFETIME). The token is fetched when the visitor opens the page, so this is the longest a visitor may keep the form open before submitting.',
             'integer',
         ],
         'errorMessage' => [
@@ -106,7 +106,8 @@ final class ChallengeValidator extends AbstractFormAwareValidator
             return;
         }
 
-        $issuedAt = $challengeService->verifyToken(
+        // Single use: a token that already passed once is a replay.
+        $issuedAt = $challengeService->consumeToken(
             $response,
             $this->formRuntime->getFormDefinition()->getIdentifier(),
             (int)$this->options['maxAge']

@@ -19,18 +19,17 @@ prototypes:
           # the browser and the algorithm ships to every visitor either way, so
           # the choice only varies what a bot has to implement.
           obfuscationMethod: rot13reverse
-          # 0 = no expiry check. A max age below the page cache lifetime would
-          # reject legitimate submissions coming from a cached page, because the
-          # challenge is issued when the cache entry is written, not when the
-          # visitor loads the page. Raise this only for uncached forms.
+          # Seconds a token stays valid; 0 = built-in limit of one day. The token
+          # is fetched per page view (/_form/challenge/), not taken from the page
+          # cache, so this is how long a visitor may keep the form open.
           maxAge: 0
           errorMessage: 'LLL:EXT:form/Resources/Private/Language/locallang.xlf:formLevelValidators.Challenge.errorMessage'
         formEditor:
           iconIdentifier: form-validator
           label: formEditor.elements.Form.editor.validators.Challenge.label
           # Seeded so the editor shows the effective values instead of blanks.
-          # `maxAge` stays out of the inspector: it interacts with the page cache
-          # and a wrong value silently rejects legitimate submissions.
+          # `maxAge` stays out of the inspector: a value that is too small
+          # silently rejects visitors who keep the form open for a while.
           # `errorMessage` is not seeded either — an empty string here would
           # override the translated default with nothing.
           predefinedDefaults:

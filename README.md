@@ -50,8 +50,8 @@ to accept in a cookie banner.
 | - | ----- | ------- | ------------ | ------ |
 | 1 | **Honeypot field** — hidden by CSS, with a per-session random name | Form fillers that populate every field they can parse | none | TYPO3 core |
 | 2 | **Entropy spam filter** — Shannon entropy band plus a per-token gibberish check across the free-text fields | Machine-generated text (`aaaaaaa`, `vOYhcWlrcTafTMSelBkM`) | none | fork |
-| 3 | **JavaScript challenge** — signed token, obfuscated in the markup, reversed by the browser | Clients without a JavaScript engine | requires JS | fork |
-| 4 | **Minimum fill-in time** — measured in the browser, corroborated against the render age | Submissions arriving faster than a human could type | none | fork |
+| 3 | **JavaScript challenge** — signed single-use token, fetched per page view, reversed by the browser | Clients without a JavaScript engine, replayed tokens | requires JS | fork |
+| 4 | **Minimum fill-in time** — measured in the browser, corroborated against the token age | Submissions arriving faster than a human could type | none | fork |
 | + | **Validation logging** — every failure recorded, no submitted values | — | none | fork |
 
 Layers 2–4 combine freely and are configured per form, or prototype-wide to cover every
@@ -643,7 +643,7 @@ validators:
     options:
       delay: 3                        # seconds the browser waits before answering
       obfuscationMethod: rot13reverse # rot13reverse | rot13 | reverse | base64 | none
-      maxAge: 0                       # 0 = no expiry check (see below)
+      maxAge: 0                       # 0 = built-in limit of one day (see below)
 ```
 
 `delay` and `obfuscationMethod` shape the markup and are read by
@@ -654,8 +654,8 @@ block, which meant configuring one thing in two places.
 
 `delay` and `obfuscationMethod` are editable in the form editor, in the *Form-wide
 validators* inspector alongside the validator itself. `maxAge` is deliberately not
-editor-facing, because it interacts with the page cache and a wrong value silently
-rejects legitimate submissions.
+editor-facing, because a value that is too small silently rejects visitors who keep the
+form open for a while.
 
 > **Trade-off worth knowing:** a `validators` list on the form root cannot be defaulted
 > prototype-wide, so there is no longer a one-line way to arm every form of a site at
@@ -667,13 +667,34 @@ ships to every visitor. Its only job is that a bot copying values out of the mar
 the form submits something that fails the signature check. The property the shield
 actually provides is "a JavaScript engine ran and transformed the challenge".
 
-**Why the scheme is stateless.** The initial render of a form goes through the *cacheable*
-`render` action (only `perform` is non-cacheable), so the challenge is written into the
-page cache and served to many visitors over the cache lifetime. Nothing may therefore
-live in the session, and `maxAge` defaults to `0`: a max age below the page cache
-lifetime would reject legitimate submissions from a cached page. Raise it only for a form
-on an uncached page. This is the same trade-off `form_crshield` manages with its
-`minimumPageExpirationTime`/`additionalPageExpirationTime` settings.
+**The token is fetched, not cached.** The initial render of a form goes through the
+*cacheable* `render` action (only `perform` is non-cacheable). The first version wrote the
+token into that markup — so it sat in the page cache and every visitor got the same one
+for the whole cache lifetime. One scrape of the page gave a bot a token that verified
+for every submission it cared to send; on a production site that let about 90 bot sign-ups a
+day through challenge *and* fill-time check with a 16-hour-old token.
+
+Now a cacheable render carries no token. The island names the endpoint
+`/_form/challenge/` (below the site's base path) and the form identifier; `challenge.js`
+fetches a fresh token per page view and solves it after `delay`. The page and the form
+markup stay fully cacheable — nothing turns into `USER_INT`. Only the re-render after a
+submission (a POST through the uncached `perform` action) inlines a token, since that
+markup is produced per request anyway. A form submitted before the fetch returned waits
+for it and is then sent again with the same submit button.
+
+**Each token is accepted once.** `FormChallengeService::consumeToken()` remembers a
+verified token in the `form_challenge` cache (file backend, no schema change) until it
+would have expired, and rejects it the second time. Tokens expire after a day, or after
+`maxAge` seconds when that is set and shorter. The scheduler's caching-framework garbage
+collection clears expired entries. Two validation runs within one request accept the same
+token, so multi-step dispatch does not trip over it.
+
+What this does **not** stop is a client that does the whole dance per submission —
+fetch, wait, reverse, post. It costs such a bot one request and a few seconds per
+submission instead of nothing. Against a real browser farm only a captcha helps.
+
+> **After updating** flush the page cache: pages cached by an earlier version still carry
+> an inlined token, which is now accepted only once.
 
 #### Minimum fill-in time
 
@@ -697,12 +718,10 @@ It runs two checks:
    claim any duration. It is meant to cost more than the average spam run will pay, and
    under full page caching it is the only per-visitor measurement available at all.
 2. **The age of the challenge token**, when the challenge is enabled too. That timestamp
-   comes from the server, so it cannot be forged — but it says when the *markup* was
-   produced, which on a cached page is not when the visitor started typing. It can
-   therefore only ever prove a submission is *too fast*, never that it is fast enough.
-   It costs nothing, cannot false-positive (a form cannot have been on screen longer than
-   it has existed), and it catches a bot that fakes the elapsed time but submits
-   immediately.
+   comes from the server, so it cannot be forged, and since the token is fetched per page
+   view it is the moment the visitor opened the page. It cannot false-positive (a form
+   cannot have been on screen longer than its token has existed), and it catches a bot
+   that fakes the elapsed time but submits right after fetching a token.
 
 `allowMissingTimingData` is off by default, so a submission reporting no time at all —
 JavaScript disabled, or the field stripped — is rejected. Turn it on for a form that must
@@ -1290,6 +1309,18 @@ Fork-relevant changes only, newest first. The fork ships unversioned from `relea
 release tag. Everything before the fork point is TYPO3's own history — see the upstream
 changelog for that. Short SHAs are on `release/v14`; `#n` refers to a pull request in
 `WapplerSystems/form`.
+
+### 2026-12
+
+**Security**
+
+- The spam-shield challenge token no longer lives in the page cache. It was written into
+  the cacheable form markup, so every visitor got the same token and a bot could replay
+  one scraped token without limit — challenge and minimum fill time both passed. The
+  browser now fetches a fresh token per page view from `/_form/challenge/`, each token is
+  accepted once and expires after a day, and the fill-time check's token age becomes the
+  real time since the page was opened. The page stays cacheable. Flush the page cache
+  after updating.
 
 ### 2026-11
 

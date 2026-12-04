@@ -14,8 +14,10 @@ namespace TYPO3\CMS\Form\EventListener;
 
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Page\AssetCollector;
+use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
 use TYPO3\CMS\Form\Event\AfterFormRenderedEvent;
+use TYPO3\CMS\Form\Middleware\ChallengeEndpoint;
 use TYPO3\CMS\Form\Security\FormChallengeService;
 use TYPO3\CMS\Form\Validation\ChallengeValidator;
 use TYPO3\CMS\Form\Validation\FormLevelValidators;
@@ -42,6 +44,11 @@ use TYPO3\CMS\Form\Validation\MinimumFillTimeValidator;
  *  2. Fill-time measurement — switched on by putting a `MinimumFillTime`
  *     validator on the form. Emits the hidden field the module writes the
  *     elapsed milliseconds into; verified by MinimumFillTimeValidator.
+ *
+ * Where the token comes from: a cached render (the initial GET render of the
+ * form) carries none — it names the ChallengeEndpoint, and the browser fetches
+ * a fresh token per page view. Only an uncached render (POST, i.e. the re-render
+ * after a submission) inlines one. See FormChallengeService for why.
  *
  * The island is `type="application/json"`, i.e. data and not an executable
  * inline script, so it needs no CSP nonce — same approach as
@@ -98,13 +105,18 @@ final class InjectFormChallenge
             $method = $this->challengeService->normalizeMethod(
                 (string)($challengeOptions['obfuscationMethod'] ?? FormChallengeService::DEFAULT_OBFUSCATION_METHOD)
             );
-            $token = $this->challengeService->createToken(
-                $formDefinition->getIdentifier(),
-                $previous['issuedAt']
-            );
-
-            $island['challenge'] = $this->challengeService->obfuscate($token, $method);
             $island['method'] = $method;
+            if ($this->rendersPerRequest($event->formRuntime)) {
+                $token = $this->challengeService->createToken(
+                    $formDefinition->getIdentifier(),
+                    $previous['issuedAt']
+                );
+                $island['challenge'] = $this->challengeService->obfuscate($token, $method);
+            } else {
+                // Cacheable markup: no token in it, the client fetches one.
+                $island['endpoint'] = $this->endpointPath($event->formRuntime);
+                $island['form'] = $formDefinition->getIdentifier();
+            }
             // Seconds in YAML — that is the unit an integrator thinks in —
             // milliseconds in the island, which is the unit setTimeout wants.
             $island['delay'] = (int)round(max(0.0, (float)($challengeOptions['delay'] ?? self::DEFAULT_DELAY)) * 1000);
@@ -138,6 +150,28 @@ final class InjectFormChallenge
             'wapplersystems-form-challenge',
             'EXT:form/Resources/Public/JavaScript/frontend/challenge.js'
         );
+    }
+
+    /**
+     * Whether this render is produced per request and therefore may carry a
+     * token. A submission (POST) runs through the non-cacheable `perform`
+     * action; everything else may end up in the page cache, where a token would
+     * be shared by every visitor until the cache expires.
+     */
+    private function rendersPerRequest(FormRuntime $formRuntime): bool
+    {
+        return strtoupper($formRuntime->getRequest()->getMethod()) === 'POST';
+    }
+
+    /**
+     * Path of the token endpoint below the site's base path. Path only, so the
+     * fetch stays same-origin on whatever host the page was served from.
+     */
+    private function endpointPath(FormRuntime $formRuntime): string
+    {
+        $site = $formRuntime->getRequest()->getAttribute('site');
+        $basePath = $site instanceof Site ? rtrim($site->getBase()->getPath(), '/') : '';
+        return $basePath . ChallengeEndpoint::PATH;
     }
 
     /**
