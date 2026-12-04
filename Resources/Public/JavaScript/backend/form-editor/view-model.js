@@ -20,6 +20,7 @@ import * as InspectorComponent from '@typo3/form/backend/form-editor/inspector-c
 import * as StageComponent from '@typo3/form/backend/form-editor/stage-component.js';
 import * as Helper from '@typo3/form/backend/form-editor/helper.js';
 import Icons from '@typo3/backend/icons.js';
+import Modal from '@typo3/backend/modal.js';
 import Notification from '@typo3/backend/notification.js';
 import { loadModule } from '@typo3/core/java-script-item-processor.js';
 const configuration = {
@@ -595,11 +596,49 @@ export function renderInspectorEditors(formElement) {
     getInspector().renderEditors(formElement);
     applyReadOnlyToInspector();
 }
-export function focusFirstInspectorInput() {
+export function focusFirstInspectorInput(selectContent = false) {
     const inspectorSection = document.querySelector(getHelper().getDomElementDataIdentifierSelector('inspectorSection'));
     if (inspectorSection) {
         const firstInput = inspectorSection.querySelector('input, select, textarea');
-        firstInput?.focus();
+        // The rich text editor hides its textarea, which cannot take the focus then
+        const focusTarget = firstInput?.closest('typo3-rte-ckeditor-ckeditor5') ?? firstInput;
+        focusTarget?.focus();
+        if (selectContent && focusTarget && 'select' in focusTarget) {
+            focusTarget.select();
+        }
+    }
+}
+function focusSelectedStageElement() {
+    const selectedStageElement = getStage().getAbstractViewFormElementDomElement();
+    const focusTarget = selectedStageElement?.matches('[tabindex]')
+        ? selectedStageElement
+        : selectedStageElement?.querySelector('button')
+            ?? document.querySelector(getHelper().getDomElementDataIdentifierSelector('buttonFormSettings'));
+    focusTarget?.focus({ preventScroll: true });
+}
+/**
+ * Scrolls a newly inserted element into view on the stage and moves the focus
+ * into its first inspector field, with the default value selected, or onto the
+ * stage element where the inspector is not docked. Elements are inserted from
+ * a modal, which keeps the form editor inert while it is open and returns the
+ * focus to its trigger once it is hidden, so both happen only after that.
+ */
+export function revealInsertedFormElement() {
+    const reveal = () => {
+        if (isInspectorSidebarOverlay()) {
+            focusSelectedStageElement();
+        }
+        else {
+            focusFirstInspectorInput(true);
+        }
+        getStage().getAbstractViewFormElementDomElement()?.scrollIntoView({ block: 'nearest' });
+    };
+    const insertModal = Modal.currentModal;
+    if (insertModal?.isConnected) {
+        insertModal.addEventListener('typo3-modal-hidden', reveal, { once: true });
+    }
+    else {
+        reveal();
     }
 }
 /**
@@ -664,12 +703,7 @@ export function hideInspectorSidebar() {
             return;
         }
         inspectorDialog.close();
-        const selectedStageElement = getStage().getAbstractViewFormElementDomElement();
-        const focusTarget = selectedStageElement?.matches('[tabindex]')
-            ? selectedStageElement
-            : selectedStageElement?.querySelector('button')
-                ?? document.querySelector(getHelper().getDomElementDataIdentifierSelector('buttonFormSettings'));
-        focusTarget?.focus({ preventScroll: true });
+        focusSelectedStageElement();
     });
 }
 /**

@@ -512,6 +512,7 @@ function subscribeEvents() {
         getViewModel().renderAbstractStageArea();
         getViewModel().renderPagination();
         getViewModel().renderInspectorEditors();
+        getViewModel().revealInsertedFormElement();
     });
     /**
      * @subscribe view/formElement/inserted
