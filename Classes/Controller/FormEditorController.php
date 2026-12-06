@@ -489,12 +489,15 @@ class FormEditorController extends ActionController
 
         $prototypeConfiguration = $this->configurationService->getPrototypeConfiguration($prototypeName);
         $finisherOptions = $prototypeConfiguration['finishersDefinition'][$finisherIdentifier]['options'] ?? [];
-        $templateRootPaths = is_array($finisherOptions['templateRootPaths'] ?? null) ? $finisherOptions['templateRootPaths'] : [];
+        // All three root path sets, like EmailFinisher::initializeFluidEmail() - a
+        // custom template usually names its own layout, which only resolves through
+        // the finisher's layoutRootPaths.
+        $rootPaths = static fn(string $key): array => is_array($finisherOptions[$key] ?? null) ? $finisherOptions[$key] : [];
 
         $fluidEmail = GeneralUtility::makeInstance(TemplatedEmailFactory::class)->createWithOverrides(
-            $templateRootPaths,
-            [],
-            [],
+            $rootPaths('templateRootPaths'),
+            $rootPaths('layoutRootPaths'),
+            $rootPaths('partialRootPaths'),
             $this->request
         );
         $fluidEmail->setTemplate($emailTemplateName !== '' ? $emailTemplateName : 'Default');

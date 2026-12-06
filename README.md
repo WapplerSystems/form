@@ -1322,6 +1322,14 @@ changelog for that. Short SHAs are on `release/v14`; `#n` refers to a pull reque
   real time since the page was opened. The page stays cacheable. Flush the page cache
   after updating (`4acdf46b`).
 
+**Fixed**
+
+- E-mail content editor: the preview and the test mail now resolve the finisher's
+  `layoutRootPaths` and `partialRootPaths`, not only its templates. A custom e-mail
+  template with its own layout failed with "Preview could not be rendered", although the
+  real mail rendered fine. The template chooser also keeps the labels declared under
+  `availableTemplates` (`Kunde: 'Kundendesign'`) instead of showing the file name.
+
 ### 2026-11
 
 **Security**
