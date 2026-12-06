@@ -1328,7 +1328,7 @@ changelog for that. Short SHAs are on `release/v14`; `#n` refers to a pull reque
   `layoutRootPaths` and `partialRootPaths`, not only its templates. A custom e-mail
   template with its own layout failed with "Preview could not be rendered", although the
   real mail rendered fine. The template chooser also keeps the labels declared under
-  `availableTemplates` (`Kunde: 'Kundendesign'`) instead of showing the file name.
+  `availableTemplates` (`Kunde: 'Kundendesign'`) instead of showing the file name. #100, `bc9f0afe`
 
 ### 2026-11
 
