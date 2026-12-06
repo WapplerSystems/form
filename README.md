@@ -425,7 +425,11 @@ not just on the server at page/step transitions. Pieces:
   `<script type="application/json" data-form-conditions>` inside the `<form>` carrying
   each element's `{condition, enabled?, required?}` rules, and loads
   `Resources/Public/JavaScript/frontend/form-conditions.js` via `AssetCollector`. Forms
-  without such variants get neither.
+  without such variants get neither. Elements that are disabled by definition
+  (`renderingOptions.enabled: false`) and only shown by a variant are additionally listed
+  under `initial: {<id>: {enabled: false}}`; the client falls back to that state whenever
+  no condition matches. `FormRuntime::isRenderableEnabledWithoutVariants()` reports the
+  state as defined, captured before the first variant is applied.
 - `FormRuntime::render()` re-enables (`reEnableClientConditionElements()`) elements that a
   *client-evaluable* variant disabled, so they are present in the DOM for the client to
   toggle. A condition is client-evaluable when it uses `traverse(formValues, …)` and no
@@ -1324,6 +1328,14 @@ changelog for that. Short SHAs are on `release/v14`; `#n` refers to a pull reque
 
 **Fixed**
 
+- Live conditions: a field that is hidden by definition and shown by a condition
+  ("phone only for a callback") was visible from the start and stayed visible when the
+  condition turned false again. The server re-enables such fields so the browser can
+  toggle them, but the browser only knew the rule, not the defined state. It now gets that
+  state and falls back to it. `22ef895d`
+- The `Time` element threw on every submitted time ("Oops, an error occurred!"): it
+  declared `DateTimeImmutable`, for which Extbase has no type converter. It now uses
+  `DateTime`, like the `Date` element. `0117ee5b`
 - E-mail content editor: the preview and the test mail now resolve the finisher's
   `layoutRootPaths` and `partialRootPaths`, not only its templates. A custom e-mail
   template with its own layout failed with "Preview could not be rendered", although the
