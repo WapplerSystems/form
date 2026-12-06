@@ -63,7 +63,15 @@ final class InjectEmailTemplatesIntoFinisherEditors
                         if (!is_array($editor) || ($editor['templateName'] ?? '') !== 'Inspector-EmailContentEditor') {
                             continue;
                         }
-                        $yamlConfiguration['prototypes'][$prototypeName]['formElementsDefinition'][$formElementType]['formEditor']['propertyCollections']['finishers'][$collectionIndex]['editors'][$editorIndex]['availableTemplates'] = $availableTemplates;
+                        // Keep the labels an integrator declared under availableTemplates
+                        // ("Kunde: 'Kundendesign'"); the scan only decides which templates exist.
+                        $declaredLabels = is_array($editor['availableTemplates'] ?? null) ? $editor['availableTemplates'] : [];
+                        $labelledTemplates = [];
+                        foreach ($availableTemplates as $templateName => $label) {
+                            $declared = $declaredLabels[$templateName] ?? null;
+                            $labelledTemplates[$templateName] = is_string($declared) && $declared !== '' ? $declared : $label;
+                        }
+                        $yamlConfiguration['prototypes'][$prototypeName]['formElementsDefinition'][$formElementType]['formEditor']['propertyCollections']['finishers'][$collectionIndex]['editors'][$editorIndex]['availableTemplates'] = $labelledTemplates;
                     }
                 }
             }
