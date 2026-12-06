@@ -1328,6 +1328,14 @@ changelog for that. Short SHAs are on `release/v14`; `#n` refers to a pull reque
 
 **Fixed**
 
+- Live conditions: a field that is hidden by definition and shown by a condition
+  ("phone only for a callback") was visible from the start and stayed visible when the
+  condition turned false again. The server re-enables such fields so the browser can
+  toggle them, but the browser only knew the rule, not the defined state. It now gets that
+  state and falls back to it. `22ef895d`
+- The `Time` element threw on every submitted time ("Oops, an error occurred!"): it
+  declared `DateTimeImmutable`, for which Extbase has no type converter. It now uses
+  `DateTime`, like the `Date` element. `0117ee5b`
 - E-mail content editor: the preview and the test mail now resolve the finisher's
   `layoutRootPaths` and `partialRootPaths`, not only its templates. A custom e-mail
   template with its own layout failed with "Preview could not be rendered", although the
