@@ -173,6 +173,14 @@ class FormRuntime implements RootRenderableInterface, \ArrayAccess
      */
     protected $currentFinisher;
 
+    /**
+     * WapplerSystems fork (Feature 6): renderingOptions.enabled of each renderable
+     * as defined, before any variant was applied. Keyed by renderable identifier.
+     *
+     * @var array<string, bool>
+     */
+    protected array $variantBaseEnabled = [];
+
     public function __construct(
         protected readonly ContainerInterface $container,
         protected readonly ConfigurationManagerInterface $configurationManager,
@@ -488,6 +496,13 @@ class FormRuntime implements RootRenderableInterface, \ArrayAccess
         foreach ($renderables as $renderable) {
             if ($renderable instanceof VariableRenderableInterface) {
                 $variants = $renderable->getVariants();
+                // WapplerSystems fork (Feature 6): remember the defined visibility
+                // before the first variant changes it. The frontend live-conditions
+                // fall back to it whenever no condition matches.
+                if ($variants !== []) {
+                    $this->variantBaseEnabled[$renderable->getIdentifier()] ??=
+                        ($renderable->getRenderingOptions()['enabled'] ?? true) !== false;
+                }
                 foreach ($variants as $variant) {
                     if ($variant->conditionMatches($conditionResolver)) {
                         $variant->apply();
@@ -809,6 +824,16 @@ class FormRuntime implements RootRenderableInterface, \ArrayAccess
      * A condition is client-evaluable if it reads submitted values via
      * traverse(formValues, …) and uses no server-only context.
      */
+    /**
+     * WapplerSystems fork (Feature 6): whether the renderable is enabled as
+     * defined, i.e. before any variant was applied. Null when the renderable has
+     * no variants or variants have not been processed yet.
+     */
+    public function isRenderableEnabledWithoutVariants(string $identifier): ?bool
+    {
+        return $this->variantBaseEnabled[$identifier] ?? null;
+    }
+
     protected function isClientEvaluableCondition(string $condition): bool
     {
         if (!str_contains($condition, 'traverse(formValues')) {

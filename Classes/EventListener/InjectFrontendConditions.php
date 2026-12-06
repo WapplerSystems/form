@@ -43,6 +43,7 @@ final class InjectFrontendConditions
     public function __invoke(AfterFormRenderedEvent $event): void
     {
         $elements = [];
+        $initial = [];
         foreach ($event->formRuntime->getFormDefinition()->getRenderablesRecursively() as $renderable) {
             if (!$renderable instanceof VariableRenderableInterface) {
                 continue;
@@ -68,7 +69,16 @@ final class InjectFrontendConditions
                 }
             }
             if ($rules !== []) {
-                $elements[$renderable->getIdentifier()] = $rules;
+                $identifier = $renderable->getIdentifier();
+                $elements[$identifier] = $rules;
+                // The client needs the defined visibility for the case that no
+                // condition matches. Without it a field that is hidden by default
+                // and only shown by a variant ("show phone when callback") was
+                // re-enabled for rendering and then never hidden again.
+                $hasEnabledRule = array_filter($rules, static fn(array $rule): bool => array_key_exists('enabled', $rule)) !== [];
+                if ($hasEnabledRule && $event->formRuntime->isRenderableEnabledWithoutVariants($identifier) === false) {
+                    $initial[$identifier] = ['enabled' => false];
+                }
             }
         }
 
@@ -76,8 +86,12 @@ final class InjectFrontendConditions
             return;
         }
 
+        $data = ['elements' => $elements];
+        if ($initial !== []) {
+            $data['initial'] = $initial;
+        }
         $json = json_encode(
-            ['elements' => $elements],
+            $data,
             JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
         );
         $island = '<script type="application/json" data-form-conditions="1">' . $json . '</script>';

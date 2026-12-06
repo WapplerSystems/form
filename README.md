@@ -425,7 +425,11 @@ not just on the server at page/step transitions. Pieces:
   `<script type="application/json" data-form-conditions>` inside the `<form>` carrying
   each element's `{condition, enabled?, required?}` rules, and loads
   `Resources/Public/JavaScript/frontend/form-conditions.js` via `AssetCollector`. Forms
-  without such variants get neither.
+  without such variants get neither. Elements that are disabled by definition
+  (`renderingOptions.enabled: false`) and only shown by a variant are additionally listed
+  under `initial: {<id>: {enabled: false}}`; the client falls back to that state whenever
+  no condition matches. `FormRuntime::isRenderableEnabledWithoutVariants()` reports the
+  state as defined, captured before the first variant is applied.
 - `FormRuntime::render()` re-enables (`reEnableClientConditionElements()`) elements that a
   *client-evaluable* variant disabled, so they are present in the DOM for the client to
   toggle. A condition is client-evaluable when it uses `traverse(formValues, …)` and no
