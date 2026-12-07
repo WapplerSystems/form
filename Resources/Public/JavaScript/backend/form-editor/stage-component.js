@@ -501,13 +501,15 @@ export function createAndAddAbstractViewFormElementToolbar(selectedFormElementDo
         toolbar.addEventListener('toolbar-new-element-before', () => {
             getPublisherSubscriber().publish('view/stage/abstract/elementToolbar/button/newElement/clicked', [
                 'view/insertElements/perform/before',
-                { disableElementTypes: [] }
+                { disableElementTypes: [] },
+                formElement.get('__identifierPath')
             ]);
         });
         toolbar.addEventListener('toolbar-new-element-after', () => {
             getPublisherSubscriber().publish('view/stage/abstract/elementToolbar/button/newElement/clicked', [
                 'view/insertElements/perform/after',
-                { disableElementTypes: [] }
+                { disableElementTypes: [] },
+                formElement.get('__identifierPath')
             ]);
         });
         toolbar.addEventListener('toolbar-remove-element', () => {
@@ -737,13 +739,15 @@ export function renderFormElementStageItem(formElement, template) {
     stageItem.addEventListener('toolbar-new-element-before', () => {
         getPublisherSubscriber().publish('view/stage/abstract/elementToolbar/button/newElement/clicked', [
             'view/insertElements/perform/before',
-            { disableElementTypes: [] }
+            { disableElementTypes: [] },
+            formElement.get('__identifierPath')
         ]);
     });
     stageItem.addEventListener('toolbar-new-element-after', () => {
         getPublisherSubscriber().publish('view/stage/abstract/elementToolbar/button/newElement/clicked', [
             'view/insertElements/perform/after',
-            { disableElementTypes: [] }
+            { disableElementTypes: [] },
+            formElement.get('__identifierPath')
         ]);
     });
     stageItem.addEventListener('toolbar-remove-element', () => {

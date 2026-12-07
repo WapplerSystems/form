@@ -242,7 +242,18 @@ function subscribeEvents() {
     /**
      * @subscribe view/stage/abstract/elementToolbar/button/newElement/clicked
      */
-    subscribeUnlessReadOnly('view/stage/abstract/elementToolbar/button/newElement/clicked', (topic, [targetEvent, modalConfiguration]) => {
+    subscribeUnlessReadOnly('view/stage/abstract/elementToolbar/button/newElement/clicked', (topic, [targetEvent, modalConfiguration, formElementIdentifierPath]) => {
+        // The insert handlers use the selected element as reference, so the
+        // element whose toolbar was clicked has to be selected first.
+        if (formElementIdentifierPath
+            && getCurrentlySelectedFormElement().get('__identifierPath') !== formElementIdentifierPath) {
+            getFormEditorApp().setCurrentlySelectedFormElement(formElementIdentifierPath);
+            getViewModel().selectStructureNode();
+            getViewModel().renewStructure();
+            getViewModel().refreshSelectedElementItemsBatch();
+            getViewModel().addAbstractViewValidationResults();
+            getViewModel().renderInspectorEditors();
+        }
         if (getFormEditorApp().isRootFormElementSelected()) {
             getViewModel().selectPageBatch(0);
         }
