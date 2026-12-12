@@ -1113,6 +1113,7 @@ the "New element" dialog with the appropriate target event.
    :widths: 15 25 60
    :header-rows: 1
 
+<<<<<<< HEAD
    *  -  Index
       -  Type
       -  Description
@@ -1124,6 +1125,24 @@ the "New element" dialog with the appropriate target event.
       -  :js:`object`
       -  Modal configuration (``disableElementTypes``,
          ``onlyEnableElementTypes``).
+=======
+    *   -   Index
+        -   Type
+        -   Description
+    *   -   ``args[0]``
+        -   :js:`string`
+        -   Target event: ``'view/insertElements/perform/before'``,
+            ``'…/after'`` or ``'…/inside'``.
+    *   -   ``args[1]``
+        -   :js:`object`
+        -   Modal configuration (``disableElementTypes``,
+            ``onlyEnableElementTypes``).
+    *   -   ``args[2]``
+        -   :js:`string | undefined`
+        -   Optional identifier path of the element whose toolbar was
+            clicked. It is selected before the dialog opens, so the new
+            element is inserted relative to it.
+>>>>>>> bf7274ba ([BUGFIX] Insert form element beside clicked element)
 
 
 ..  _apireference-formeditor-basicjavascriptconcepts-events-view-stage-abstract-dnd-start:
