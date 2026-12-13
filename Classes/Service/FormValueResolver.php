@@ -86,7 +86,7 @@ final readonly class FormValueResolver
 
     private static function mapValueToOption(mixed $value, array $options): mixed
     {
-        return $options[$value] ?? $value;
+        return $options[$value ?? ''] ?? $value;
     }
 
     private function processObject(FormElementInterface $element, object $object): string
