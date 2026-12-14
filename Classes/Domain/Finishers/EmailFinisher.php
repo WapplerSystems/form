@@ -209,7 +209,7 @@ class EmailFinisher extends AbstractFinisher
         // paragraph of legal text.
         if ($analysis['consent'] !== []) {
             $mail->assignMultiple([
-                'consentSummaryLabel' => $this->getConsentSummaryLabel(),
+                'consentSummaryLabel' => $this->getConsentSummaryLabel(count($analysis['consent'])),
                 'consentSummary' => $analysis['consent'],
             ]);
         }
@@ -442,12 +442,18 @@ class EmailFinisher extends AbstractFinisher
     }
 
     /**
-     * WapplerSystems fork: label of the consent summary row.
+     * WapplerSystems fork: label of the consent summary row. Most forms carry a
+     * single privacy checkbox, so the label is singular for one consent and
+     * plural only when the row lists several.
      */
-    protected function getConsentSummaryLabel(): string
+    protected function getConsentSummaryLabel(int $consentCount): string
     {
         if (is_string($this->options['consentSummaryLabel'] ?? null) && $this->options['consentSummaryLabel'] !== '') {
             return (string)$this->parseOption('consentSummaryLabel');
+        }
+
+        if ($consentCount > 1) {
+            return $this->translateForMailLanguage('finisher.email.consent.plural') ?? 'Consents';
         }
 
         return $this->translateForMailLanguage('finisher.email.consent') ?? 'Consent';

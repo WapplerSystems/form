@@ -188,6 +188,10 @@
       </trans-unit>
       <trans-unit id="finisher.email.consent" resname="finisher.email.consent" approved="yes">
         <source>Consent</source>
+        <target state="final">Einwilligung</target>
+      </trans-unit>
+      <trans-unit id="finisher.email.consent.plural" resname="finisher.email.consent.plural" approved="yes">
+        <source>Consents</source>
         <target state="final">Einwilligungen</target>
       </trans-unit>
       <trans-unit id="finisher.email.consent.dsgvocheckbox" resname="finisher.email.consent.dsgvocheckbox" approved="yes">
