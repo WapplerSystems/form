@@ -28,12 +28,12 @@ return [
         'typeicon_classes' => [
             'default' => 'module-form',
         ],
-        'searchFields' => 'form_identifier,form_label,content',
     ],
     'columns' => [
         'crdate' => [
             'label' => 'LLL:EXT:form/Resources/Private/Language/locallang_submission.xlf:tx_form_submission.crdate',
             'config' => [
+                'searchable' => false,
                 'type' => 'datetime',
                 'format' => 'datetime',
                 'readOnly' => true,
@@ -77,6 +77,7 @@ return [
         'field_labels' => [
             'label' => 'LLL:EXT:form/Resources/Private/Language/locallang_submission.xlf:tx_form_submission.field_labels',
             'config' => [
+                'searchable' => false,
                 'type' => 'text',
                 'readOnly' => true,
             ],
@@ -84,6 +85,7 @@ return [
         'ip_hash' => [
             'label' => 'LLL:EXT:form/Resources/Private/Language/locallang_submission.xlf:tx_form_submission.ip_hash',
             'config' => [
+                'searchable' => false,
                 'type' => 'input',
                 'readOnly' => true,
             ],
@@ -91,6 +93,7 @@ return [
         'session_hash' => [
             'label' => 'LLL:EXT:form/Resources/Private/Language/locallang_submission.xlf:tx_form_submission.session_hash',
             'config' => [
+                'searchable' => false,
                 'type' => 'input',
                 'readOnly' => true,
             ],

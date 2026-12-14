@@ -61,9 +61,11 @@
         },
         "typo3/cms": {
             "Package": {
-                "partOfFactoryDefault": true
+                "partOfFactoryDefault": true,
+                "providesPackages": {}
             },
-            "extension-key": "form"
+            "extension-key": "form",
+            "version": "14.3.25"
         }
     },
     "autoload": {
