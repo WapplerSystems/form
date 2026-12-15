@@ -28,10 +28,10 @@ use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\Exception\MissingArrayPathException;
 use TYPO3\CMS\Core\View\ViewFactoryData;
 use TYPO3\CMS\Core\View\ViewFactoryInterface;
-use TYPO3\CMS\Extbase\Reflection\ObjectAccess;
 use TYPO3\CMS\Form\Domain\Finishers\Exception\FinisherException;
 use TYPO3\CMS\Form\Domain\Model\FormElements\StringableFormElementInterface;
 use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
+use TYPO3\CMS\Form\Service\PlaceholderPropertyPathResolver;
 use TYPO3\CMS\Form\Service\TranslationService;
 // WapplerSystems fork additions:
 use TYPO3\CMS\Form\Event\AfterFinisherExecutedEvent;
@@ -263,7 +263,7 @@ abstract class AbstractFinisher implements FinisherInterface, LoggerAwareInterfa
                                 ? $this->options['translation']
                                 : [];
 
-            $optionValue = $this->translateFinisherOption(
+            $translatedValue = $this->translateFinisherOption(
                 $optionValue,
                 $formRuntime,
                 $optionName,
@@ -271,7 +271,11 @@ abstract class AbstractFinisher implements FinisherInterface, LoggerAwareInterfa
                 $translationOptions
             );
 
-            $optionValue = $this->substituteRuntimeReferences($optionValue, $formRuntime);
+            // Only substitute references of a translation, never of the already
+            // substituted (and possibly submitted) option value
+            if ($translatedValue !== $optionValue) {
+                $optionValue = $this->substituteRuntimeReferences($translatedValue, $formRuntime);
+            }
         }
 
         if (empty($optionValue)) {
@@ -407,8 +411,9 @@ abstract class AbstractFinisher implements FinisherInterface, LoggerAwareInterfa
             return time();
         }
 
+        $placeholderPropertyPathResolver = new PlaceholderPropertyPathResolver();
         // try to resolve the path '{...}' within the FormRuntime
-        $value = ObjectAccess::getPropertyPath($formRuntime, $property);
+        $value = $placeholderPropertyPathResolver->resolve($formRuntime, $property);
 
         if (is_object($value)) {
             $element = $formRuntime->getFormDefinition()->getElementByIdentifier($property);
@@ -425,7 +430,7 @@ abstract class AbstractFinisher implements FinisherInterface, LoggerAwareInterfa
 
         if ($value === null) {
             // try to resolve the path '{...}' within the FinisherVariableProvider
-            $value = ObjectAccess::getPropertyPath(
+            $value = $placeholderPropertyPathResolver->resolve(
                 $this->finisherContext->getFinisherVariableProvider(),
                 $property
             );

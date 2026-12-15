@@ -1262,6 +1262,26 @@ cherry-picking from `release/v14`, so the entries below apply here too — the S
   here, and saving failed with "No hmac found for property options.translation.language"
   (`774bb56e`, also open on `release/v14`).
 
+### 2026-12
+
+**Security**
+
+- TYPO3-CORE-SA-2026-035 (CVE-2026-138254, critical): finisher options resolved their
+  placeholders a second time, after submitted values had been inserted. An anonymous
+  visitor could type `{request.serverParams}` into a field used in, say, the e-mail
+  subject or the confirmation message and get environment variables and the site
+  configuration back. Placeholders are now substituted once; a second pass only runs on a
+  translated option value. 623ff0fc
+- TYPO3-CORE-SA-2026-036 (CVE-2026-149821): placeholder paths went through
+  `ObjectAccess`, which also calls any public method named like a path segment — a form
+  editor could reach `Folder::delete()` and wipe a file storage, or read the request.
+  Paths are now resolved by `PlaceholderPropertyPathResolver`: getters, public properties
+  and array access only, no bracket syntax, never through requests, responses, form
+  sessions, sites, storages, folders or drivers. **Placeholders such as
+  `{request.attributes.site…}` or `{checkboxes[1]}` now stay unresolved** — provide such
+  values as finisher variables from a custom finisher instead (see the core's
+  Important-111656 changelog). 663c58dd
+
 ### 2026-11
 
 **Security**
