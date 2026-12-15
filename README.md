@@ -1314,6 +1314,21 @@ changelog for that. Short SHAs are on `release/v14`; `#n` refers to a pull reque
 
 **Security**
 
+- TYPO3-CORE-SA-2026-035 (CVE-2026-138254, critical): finisher options resolved their
+  placeholders a second time, after submitted values had been inserted. An anonymous
+  visitor could type `{request.serverParams}` into a field used in, say, the e-mail
+  subject or the confirmation message and get environment variables and the site
+  configuration back. Placeholders are now substituted once; a second pass only runs on a
+  translated option value. 623ff0fc
+- TYPO3-CORE-SA-2026-036 (CVE-2026-149821): placeholder paths went through
+  `ObjectAccess`, which also calls any public method named like a path segment — a form
+  editor could reach `Folder::delete()` and wipe a file storage, or read the request.
+  Paths are now resolved by `PlaceholderPropertyPathResolver`: getters, public properties
+  and array access only, no bracket syntax, never through requests, responses, form
+  sessions, sites, storages, folders or drivers. **Placeholders such as
+  `{request.attributes.site…}` or `{checkboxes[1]}` now stay unresolved** — provide such
+  values as finisher variables from a custom finisher instead (see the core's
+  Important-111656 changelog). 663c58dd
 - The spam-shield challenge token no longer lives in the page cache. It was written into
   the cacheable form markup, so every visitor got the same token and a bot could replay
   one scraped token without limit — challenge and minimum fill time both passed. The
