@@ -780,6 +780,9 @@
       <trans-unit id="formEditor.elements.Form.finisher.Email.editor.language.option.frontend">
         <source>Same as frontend rendering</source>
       </trans-unit>
+      <trans-unit id="formEditor.elements.Form.finisher.Email.editor.language.option.source">
+        <source>Source language of the translation files (English)</source>
+      </trans-unit>
       <trans-unit id="formEditor.elements.FormElement.editor.translations.label">
         <source>Translations</source>
       </trans-unit>

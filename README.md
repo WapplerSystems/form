@@ -1339,6 +1339,13 @@ changelog for that. Short SHAs are on `release/v14`; `#n` refers to a pull reque
 
 **Fixed**
 
+- Form editor, e-mail finishers: the "Translation language" dropdown showed "Same as
+  frontend rendering" for finishers that still carried upstream's `default`, which pins
+  the mail to English. Upstream wrote that value whenever the field was left empty, so
+  many older forms sent English notification mails while the editor claimed otherwise.
+  The dropdown now offers `default` as "Source language of the translation files
+  (English)", and every single-select editor shows a stored value that matches none of
+  its options as the raw value instead of silently displaying the first option.
 - E-mail content editor: the preview and the test mail now resolve the finisher's
   `layoutRootPaths` and `partialRootPaths`, not only its templates. A custom e-mail
   template with its own layout failed with "Preview could not be rendered", although the

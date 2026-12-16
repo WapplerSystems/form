@@ -879,6 +879,16 @@ export function renderSingleSelectEditor(editorConfiguration, editorHtml, collec
     const selectElement = getHelper().getTemplatePropertyElement('selectOptions', editorHtml);
     const propertyData = getCurrentlySelectedFormElement().get(propertyPath);
     validateCollectionElement(propertyPath, editorHtml);
+    // WapplerSystems fork: a stored value that none of the options carries used to
+    // leave every option unselected, so the browser showed the first one - the
+    // editor claimed a setting the form did not have. Such a value now gets an
+    // option of its own, showing the raw value, and stays selected until changed.
+    const hasMatchingOption = editorConfiguration.selectOptions.some((selectOption) => selectOption.value === propertyData);
+    if (!hasMatchingOption && (typeof propertyData === 'string' || typeof propertyData === 'number') && propertyData !== '') {
+        const option = new Option('"' + propertyData + '"', 'unknown', false, true);
+        option._dataValue = propertyData;
+        selectElement?.append(option);
+    }
     for (let i = 0, len = editorConfiguration.selectOptions.length; i < len; ++i) {
         const selected = editorConfiguration.selectOptions[i].value === propertyData;
         const option = new Option(editorConfiguration.selectOptions[i].label, i.toString(), false, selected);

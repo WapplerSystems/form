@@ -2096,6 +2096,10 @@ Die maximale Dateigrösse ist beim Server auf {0} eingestellt. Bitte beachten Si
         <source>Same as frontend rendering</source>
         <target>Wie Frontend-Ausgabe</target>
       </trans-unit>
+      <trans-unit id="formEditor.elements.Form.finisher.Email.editor.language.option.source">
+        <source>Source language of the translation files (English)</source>
+        <target>Ausgangssprache der Sprachdateien (Englisch)</target>
+      </trans-unit>
       <trans-unit id="formEditor.elements.Form.finisher.EmailToSender.editor.language.label">
         <source>Translation language</source>
         <target>Übersetzungssprache</target>

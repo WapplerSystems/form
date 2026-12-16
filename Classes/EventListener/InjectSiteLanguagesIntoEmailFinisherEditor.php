@@ -49,6 +49,15 @@ final class InjectSiteLanguagesIntoEmailFinisherEditor
                 'value' => '',
                 'label' => 'formEditor.elements.Form.finisher.Email.editor.language.option.frontend',
             ],
+            // "default" pins the mail to the XLF source language (English). Upstream
+            // wrote it into every finisher whose language was left empty, so many
+            // existing forms carry it. Without an option of its own the editor showed
+            // such a finisher as "Same as frontend rendering" while the mails went out
+            // in English.
+            10 => [
+                'value' => 'default',
+                'label' => 'formEditor.elements.Form.finisher.Email.editor.language.option.source',
+            ],
         ];
         $languages = [];
         foreach ($this->siteFinder->getAllSites() as $site) {

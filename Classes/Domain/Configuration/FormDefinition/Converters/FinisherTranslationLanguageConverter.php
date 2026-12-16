@@ -30,10 +30,10 @@ class FinisherTranslationLanguageConverter extends AbstractConverter
      *
      * WapplerSystems fork: upstream rewrites every empty value to "default". Here "" is a
      * selectable option of its own ("frontend language", see
-     * InjectSiteLanguagesIntoEmailFinisherEditor) and "default" is no longer offered, so the
-     * rewritten value failed validation on save ("No hmac found for property
-     * options.translation.language") - and would have pinned the mail to the XLF source
-     * language. "" therefore stays as it is; only null is normalised.
+     * InjectSiteLanguagesIntoEmailFinisherEditor) and "default" is a separate, explicit
+     * choice. Rewriting "" to "default" pinned the mail to the XLF source language behind the
+     * editor's back, and at one point failed validation on save ("No hmac found for property
+     * options.translation.language"). "" therefore stays as it is; only null is normalised.
      *
      * @param mixed $value
      */
