@@ -85,6 +85,19 @@ final class FormValueResolverTest extends UnitTestCase
     }
 
     #[Test]
+    public function resolveDisplayValuePreservesEmptyOptionLabelForUnansweredField(): void
+    {
+        $formRuntime = self::createStub(FormRuntime::class);
+        $element = self::createStub(FormElementInterface::class);
+        $element->method('getProperties')->willReturn(['options' => ['' => 'None']]);
+        $translationService = self::createStub(TranslationService::class);
+        $translationService->method('translateFormElementValue')->willReturn(['' => 'No selection']);
+
+        $subject = new FormValueResolver($translationService);
+        self::assertSame('No selection', $subject->resolveDisplayValue($element, null, $formRuntime));
+    }
+
+    #[Test]
     public function resolveDisplayValueKeepsValueWhenOptionIsUnknown(): void
     {
         $formRuntime = self::createStub(FormRuntime::class);
