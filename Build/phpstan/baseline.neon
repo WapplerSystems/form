@@ -1,0 +1,187 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Method TYPO3\\CMS\\Form\\Controller\\ConsentLogController\:\:givenOptions\(\) should return array\<string, string\> but returns array\<int\|string, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../Classes/Controller/ConsentLogController.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Controller/FormEditorController.php
+
+		-
+			message: '#^Method TYPO3\\CMS\\Form\\Controller\\MailLogController\:\:statusOptions\(\) should return array\<string, string\> but returns array\<int\|string, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../Classes/Controller/MailLogController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: ../../Classes/Domain/DTO/MailLogDemand.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Domain/Finishers/AbstractFinisher.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: ../../Classes/Domain/Finishers/AbstractFinisher.php
+
+		-
+			message: '#^Call to an undefined method TYPO3\\CMS\\Form\\Domain\\Model\\FormElements\\FormElementInterface\:\:setOptions\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../Classes/Domain/Model/FormElements/AbstractSection.php
+
+		-
+			message: '#^Method TYPO3\\CMS\\Form\\Domain\\Model\\FormElements\\AbstractSection\:\:getElementsRecursively\(\) should return array\<TYPO3\\CMS\\Form\\Domain\\Model\\FormElements\\FormElementInterface\> but returns array\<TYPO3\\CMS\\Form\\Domain\\Model\\Renderable\\RenderableInterface\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../Classes/Domain/Model/FormElements/AbstractSection.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../Classes/Domain/Model/Renderable/AbstractRenderable.php
+
+		-
+			message: '#^Match arm comparison between TYPO3\\CMS\\Form\\Enum\\ValidationAudience\:\:HUMANS and TYPO3\\CMS\\Form\\Enum\\ValidationAudience\:\:HUMANS is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 1
+			path: ../../Classes/Domain/Repository/ValidationLogRepository.php
+
+		-
+			message: '#^Call to an undefined method TYPO3\\CMS\\Form\\Domain\\Model\\Renderable\\RenderableInterface&TYPO3\\CMS\\Form\\Domain\\Model\\Renderable\\VariableRenderableInterface\:\:setRenderingOption\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../Classes/Domain/Runtime/FormRuntime.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: ../../Classes/Domain/Runtime/FormRuntime.php
+
+		-
+			message: '#^Instanceof between TYPO3\\CMS\\Form\\Domain\\Model\\Renderable\\CompositeRenderableInterface and TYPO3\\CMS\\Form\\Domain\\Model\\Renderable\\RenderableInterface will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../Classes/Domain/Runtime/FormRuntime.php
+
+		-
+			message: '#^There is no site attribute "senders" configured so we can''t figure out the exact type to return when calling TYPO3\\CMS\\Core\\Site\\Entity\\Site\:\:getAttribute$#'
+			identifier: phpstanTypo3.siteAttributeValidation
+			count: 1
+			path: ../../Classes/EventListener/ApplySiteSenderToEmailFinisher.php
+
+		-
+			message: '#^Instanceof between TYPO3\\CMS\\Extbase\\Error\\Error and TYPO3\\CMS\\Extbase\\Error\\Error will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../Classes/EventListener/RecordValidationFailures.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/EventListener/RecordValidationFailures.php
+
+		-
+			message: '#^There is no site attribute "senders" configured so we can''t figure out the exact type to return when calling TYPO3\\CMS\\Core\\Site\\Entity\\Site\:\:getAttribute$#'
+			identifier: phpstanTypo3.siteAttributeValidation
+			count: 1
+			path: ../../Classes/Hooks/SiteSenderItemsProcFunc.php
+
+		-
+			message: '#^Call to function method_exists\(\) with TYPO3\\CMS\\Core\\Site\\Entity\\Site and ''getDefaultLanguage'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Middleware/PasswordPolicyEndpoint.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<TYPO3\\CMS\\Form\\Mvc\\Configuration\\FormYamlConfiguration\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Mvc/Configuration/FormYamlCollector.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Mvc/Configuration/FormYamlCollector.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Service/PowermailMigrationService.php
+
+		-
+			message: '#^Parameter \#1 \$file of method TYPO3\\CMS\\Core\\Resource\\ResourceStorage\:\:setFileContents\(\) expects TYPO3\\CMS\\Core\\Resource\\AbstractFile, TYPO3\\CMS\\Core\\Resource\\FileInterface\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/Service/PowermailMigrationService.php
+
+		-
+			message: '#^Instanceof between TYPO3\\CMS\\Core\\Resource\\FileReference and TYPO3\\CMS\\Core\\Resource\\FileReference will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../Classes/Service/SubmissionValueSerializer.php
+
+		-
+			message: '#^Offset ''identifier'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Storage/DatabaseStorageAdapter.php
+
+		-
+			message: '#^Offset ''identifier'' on array\{uid\: int, pid\: int, identifier\: string, label\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Storage/DatabaseStorageAdapter.php
+
+		-
+			message: '#^Offset ''label'' on array\{uid\: int, pid\: int, identifier\: string, label\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Storage/DatabaseStorageAdapter.php
+
+		-
+			message: '#^Offset ''pid'' on array\{uid\: int, pid\: int, identifier\: string, label\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Storage/DatabaseStorageAdapter.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between int and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../Classes/Storage/DatabaseStorageAdapter.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-empty\-list\<string\> and array\{\} will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../Classes/Upgrades/FileFormsToDatabaseUpgradeWizard.php
+
+		-
+			message: '#^There is no request attribute "pageContext" configured so we can''t figure out the exact type to return when calling Psr\\Http\\Message\\ServerRequestInterface\:\:getAttribute$#'
+			identifier: phpstanTypo3.requestAttributeValidation
+			count: 1
+			path: ../../Classes/ViewHelpers/Be/RenderContentElementPreviewViewHelper.php
+
+		-
+			message: '#^Call to an undefined method TYPO3\\CMS\\Form\\Domain\\Model\\Renderable\\RenderableInterface\:\:getRootForm\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../Classes/ViewHelpers/HorizontalLayoutClassViewHelper.php

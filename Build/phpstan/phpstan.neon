@@ -1,0 +1,15 @@
+# PHPStan configuration for typo3-security (replaces the generated one). Same as the generated configuration, except
+# that unmatched @phpstan-ignore comments are not reported: code taken over from typo3/cms-form carries ignores for
+# TYPO3's own PHPStan rules (e.g. unserialize.allowedClasses.insecure in FormRuntime), which are not loaded here, and
+# changing upstream files only for that would get in the way of cherry-picks.
+# Regenerate the baseline with:
+#   vendor/bin/phpstan analyse -c Build/phpstan/phpstan.neon --generate-baseline=Build/phpstan/baseline.neon --allow-empty-baseline
+includes:
+    - ../../vendor/wapplersystems/typo3-security/phpstan/base.neon
+    - baseline.neon
+parameters:
+    level: 5
+    tmpDir: ../../.cache/typo3-security/phpstan
+    reportUnmatchedIgnoredErrors: false
+    paths:
+        - ../../Classes

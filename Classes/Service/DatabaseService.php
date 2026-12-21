@@ -119,6 +119,8 @@ class DatabaseService
         return $queryBuilder
             ->select('*')
             ->from('sys_refindex')
+            // every predicate in $constraints binds its values with createNamedParameter()
+            // nosemgrep: typo3-raw-sql-from-input
             ->where(...$constraints)
             ->executeQuery()
             ->fetchAllAssociative();
@@ -209,6 +211,8 @@ class DatabaseService
             ->select($column . ' AS identifier')
             ->addSelectLiteral('COUNT(' . $queryBuilder->quoteIdentifier($column) . ') AS ' . $queryBuilder->quoteIdentifier('items'))
             ->from('sys_refindex')
+            // every predicate in $constraints binds its values with createNamedParameter()
+            // nosemgrep: typo3-raw-sql-from-input
             ->where(...$constraints)
             ->groupBy($column)
             ->executeQuery()

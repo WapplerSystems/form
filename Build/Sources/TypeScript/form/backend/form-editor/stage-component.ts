@@ -1037,6 +1037,8 @@ export function renderSimpleTemplateWithValidators(formElement: FormElement, tem
           ?.append(document.createTextNode(collectionElementConfiguration.label));
 
         const refreshedContainer = template.querySelector(validatorsContainerSel);
+        // rowTemplate is a clone of a backend template; its dynamic parts were added as text nodes, which outerHTML escapes
+        // nosemgrep: react-unsanitized-method
         refreshedContainer?.insertAdjacentHTML('beforeend', rowTemplate.outerHTML);
       }
 
@@ -1099,6 +1101,8 @@ export function renderSelectTemplates(formElement: FormElement, template: HTMLEl
     }
 
     template.querySelector(multiValueContainerSel)
+      // rowTemplate is a clone of a backend template; its dynamic parts were added as text nodes, which outerHTML escapes
+      // nosemgrep: react-unsanitized-method
       ?.insertAdjacentHTML('beforeend', rowTemplate.outerHTML);
   };
 
@@ -1147,6 +1151,8 @@ export function renderFileUploadTemplates(formElement: FormElement, template: HT
     if (!rowTemplate) { return; }
     getHelper().getTemplatePropertyElement('_value', rowTemplate)?.append(document.createTextNode(value));
     template.querySelector(multiValueContainerSel)
+      // rowTemplate is a clone of a backend template; its dynamic parts were added as text nodes, which outerHTML escapes
+      // nosemgrep: react-unsanitized-method
       ?.insertAdjacentHTML('beforeend', rowTemplate.outerHTML);
   };
 

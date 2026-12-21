@@ -213,20 +213,26 @@ class ConsentLogRepository
 
     protected function applyDemand(QueryBuilder $queryBuilder, ConsentLogDemand $demand): QueryBuilder
     {
+        // The nosemgrep lines below are false positives: the query builder is a parameter of this method, so the rule
+        // taints $expr; every value is bound with createNamedParameter().
         $expr = $queryBuilder->expr();
         $queryBuilder->where(
+            // nosemgrep: typo3-raw-sql-from-input
             $expr->gte('crdate', $queryBuilder->createNamedParameter($demand->from, ParameterType::INTEGER)),
+            // nosemgrep: typo3-raw-sql-from-input
             $expr->lte('crdate', $queryBuilder->createNamedParameter($demand->to, ParameterType::INTEGER)),
         );
 
         if ($demand->formIdentifier !== '') {
             $queryBuilder->andWhere(
+                // nosemgrep: typo3-raw-sql-from-input
                 $expr->eq('form_identifier', $queryBuilder->createNamedParameter($demand->formIdentifier))
             );
         }
 
         if ($demand->subject !== '') {
             $queryBuilder->andWhere(
+                // nosemgrep: typo3-raw-sql-from-input
                 $expr->like(
                     'subject',
                     $queryBuilder->createNamedParameter(
@@ -237,9 +243,11 @@ class ConsentLogRepository
         }
 
         if ($demand->givenOnly) {
+            // nosemgrep: typo3-raw-sql-from-input
             $queryBuilder->andWhere($expr->eq('given', $queryBuilder->createNamedParameter(1, ParameterType::INTEGER)));
         }
         if ($demand->withheldOnly) {
+            // nosemgrep: typo3-raw-sql-from-input
             $queryBuilder->andWhere($expr->eq('given', $queryBuilder->createNamedParameter(0, ParameterType::INTEGER)));
         }
 
