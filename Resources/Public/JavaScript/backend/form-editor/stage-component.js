@@ -839,6 +839,8 @@ export function renderSimpleTemplateWithValidators(formElement, template) {
                 getHelper().getTemplatePropertyElement('_label', rowTemplate)
                     ?.append(document.createTextNode(collectionElementConfiguration.label));
                 const refreshedContainer = template.querySelector(validatorsContainerSel);
+                // rowTemplate is a clone of a backend template; its dynamic parts were added as text nodes, which outerHTML escapes
+                // nosemgrep: react-unsanitized-method
                 refreshedContainer?.insertAdjacentHTML('beforeend', rowTemplate.outerHTML);
             }
             if (validatorsCountWithoutRequired > 0) {
@@ -891,6 +893,8 @@ export function renderSelectTemplates(formElement, template) {
                 ?.classList.add(getHelper().getDomElementClassName('selected'));
         }
         template.querySelector(multiValueContainerSel)
+            // rowTemplate is a clone of a backend template; its dynamic parts were added as text nodes, which outerHTML escapes
+            // nosemgrep: react-unsanitized-method
             ?.insertAdjacentHTML('beforeend', rowTemplate.outerHTML);
     };
     let defaultValue = formElement.get('defaultValue');
@@ -938,6 +942,8 @@ export function renderFileUploadTemplates(formElement, template) {
         }
         getHelper().getTemplatePropertyElement('_value', rowTemplate)?.append(document.createTextNode(value));
         template.querySelector(multiValueContainerSel)
+            // rowTemplate is a clone of a backend template; its dynamic parts were added as text nodes, which outerHTML escapes
+            // nosemgrep: react-unsanitized-method
             ?.insertAdjacentHTML('beforeend', rowTemplate.outerHTML);
     };
     if (typeof propertyValue === 'object' && propertyValue !== null && !Array.isArray(propertyValue)) {

@@ -125,6 +125,8 @@ readonly class MailLogRepository
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
         $rows = $queryBuilder
             ->select('status')
+            // constant expression; the rule taints every query builder that comes from getQueryBuilderForTable()
+            // nosemgrep: typo3-raw-sql-from-input
             ->addSelectLiteral($queryBuilder->expr()->count('uid', 'total'))
             ->from(self::TABLE_NAME)
             ->where(...$this->constraints($queryBuilder, $demand, $now))
@@ -315,6 +317,8 @@ readonly class MailLogRepository
         return $queryBuilder
             ->select('*')
             ->from(self::TABLE_NAME)
+            // every predicate in $constraints binds its values with createNamedParameter()
+            // nosemgrep: typo3-raw-sql-from-input
             ->where(...$constraints)
             ->orderBy('crdate', 'DESC')
             ->executeQuery()

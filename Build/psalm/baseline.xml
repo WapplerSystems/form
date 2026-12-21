@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<files psalm-version="7.46.0@69850554cd4efebc0a06623f867636578b9e2982">
+  <file src="Classes/Controller/FormEditorController.php">
+    <TaintedRedirect>
+      <code><![CDATA[(string)$this->coreUriBuilder->buildUriFromRoute('form_manager')]]></code>
+    </TaintedRedirect>
+  </file>
+  <file src="Classes/Domain/Finishers/AbstractFinisher.php">
+    <NoValue>
+      <code><![CDATA[return $needle;]]></code>
+    </NoValue>
+  </file>
+  <file src="Classes/Service/FormTransferService.php">
+    <InaccessibleProperty>
+      <code><![CDATA[$node->nodeValue]]></code>
+    </InaccessibleProperty>
+  </file>
+</files>

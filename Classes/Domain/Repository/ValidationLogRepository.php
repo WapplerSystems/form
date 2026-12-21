@@ -297,6 +297,8 @@ readonly class ValidationLogRepository
     {
         $alias = 'signal_' . substr(md5(implode(',', $errorCodes)), 0, 6);
 
+        // $alias is "signal_" plus six hex digits of an md5 hash, the identifiers are quoted, the codes bound as integers
+        // nosemgrep: typo3-raw-sql-from-input
         return 'SELECT 1 FROM ' . $queryBuilder->quoteIdentifier(self::TABLE_NAME) . ' ' . $alias
             . ' WHERE ' . $alias . '.' . $queryBuilder->quoteIdentifier('session_hash')
             . ' = ' . $queryBuilder->quoteIdentifier(self::TABLE_NAME) . '.' . $queryBuilder->quoteIdentifier('session_hash')

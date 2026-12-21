@@ -28,7 +28,8 @@
         "sort-packages": true,
         "allow-plugins": {
             "typo3/class-alias-loader": true,
-            "typo3/cms-composer-installers": true
+            "typo3/cms-composer-installers": true,
+            "phpstan/extension-installer": true
         }
     },
     "require": {
@@ -38,15 +39,26 @@
         "typo3/cms-frontend": "14.3.*@dev"
     },
     "require-dev": {
+        "mpdf/mpdf": "^8.3",
+        "phpoffice/phpspreadsheet": "^5.13",
+        "typo3/cms-backend": "14.3.*@dev",
+        "typo3/cms-extbase": "14.3.*@dev",
+        "typo3/cms-filelist": "14.3.*@dev",
+        "typo3/cms-fluid": "14.3.*@dev",
+        "typo3/cms-lowlevel": "14.3.*@dev",
         "typo3/cms-rte-ckeditor": "14.3.*@dev",
+        "typo3/cms-scheduler": "14.3.*@dev",
         "typo3/cms-sys-note": "14.3.*@dev",
-        "typo3/testing-framework": "^9.5.0"
+        "typo3/testing-framework": "^9.5.0",
+        "wapplersystems/typo3-security": "dev-main"
     },
     "replace": {
         "typo3/cms-form": "self.version",
         "wapplersystems/form_extended": "self.version"
     },
     "suggest": {
+        "mpdf/mpdf": "PDF export of stored form submissions",
+        "phpoffice/phpspreadsheet": "XLSX export of stored form submissions",
         "typo3/cms-filelist": "Listing of files in the directory",
         "typo3/cms-impexp": "Import and Export of records from TYPO3 in a custom serialized format (.T3D) for data exchange with other TYPO3 systems.",
         "typo3/cms-lowlevel": "To display the YAML configuration in the configuration module"
@@ -77,5 +89,18 @@
         "psr-4": {
             "TYPO3\\CMS\\Form\\Tests\\": "Tests/"
         }
+    },
+    "repositories": [
+        {
+            "name": "typo3-security",
+            "type": "vcs",
+            "url": "https://github.com/WapplerSystems/typo3-security"
+        }
+    ],
+    "scripts": {
+        "security": "typo3-security"
+    },
+    "scripts-descriptions": {
+        "security": "Security checks (wapplersystems/typo3-security): composer audit, Psalm taint analysis, PHPStan, Semgrep"
     }
 }
