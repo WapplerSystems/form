@@ -7,7 +7,7 @@ Please report vulnerabilities privately, never in a public issue, pull request o
 | Version | TYPO3 | Supported |
 |---------|-------|-----------|
 | 14.3.x (branch `release/v14`) | 14 LTS | yes |
-| 13.4.x (branch `release/v13`) | 13 LTS | security fixes only |
+| 13.4.x (branch `release/v13`) | 13 LTS | yes |
 | older | – | no |
 
 ## Reporting a vulnerability
