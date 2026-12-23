@@ -1339,6 +1339,11 @@ changelog for that. Short SHAs are on `release/v14`; `#n` refers to a pull reque
 
 **Fixed**
 
+- Every Extbase plugin request – also in the frontend, also on pages without any form – built
+  the form YAML configuration and the backend router: Extbase's PropertyMapper constructs all
+  registered type converters, and `FormDefinitionArrayConverter` took its services eagerly.
+  They are service closures now and only built when a form definition is converted (the form
+  editor saving). Measured on a shop search plugin: about 10–15 ms less per request. `05b977e4`
 - Form editor, e-mail finishers: the "Translation language" dropdown showed "Same as
   frontend rendering" for finishers that still carried upstream's `default`, which pins
   the mail to English. Upstream wrote that value whenever the field was left empty, so
