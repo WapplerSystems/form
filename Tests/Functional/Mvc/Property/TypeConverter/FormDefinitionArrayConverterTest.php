@@ -57,9 +57,9 @@ final class FormDefinitionArrayConverterTest extends FunctionalTestCase
         $configurationServiceMock = $this->createMock(ConfigurationService::class);
 
         $subject = new FormDefinitionArrayConverter(
-            $formDefinitionValidationServiceMock,
-            $formDefinitionConversionServiceMock,
-            $configurationServiceMock
+            static fn() => $formDefinitionValidationServiceMock,
+            static fn() => $formDefinitionConversionServiceMock,
+            static fn() => $configurationServiceMock
         );
 
         $expected = [

@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Form\Mvc\Property\TypeConverter;
 
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Property\PropertyMappingConfigurationInterface;
@@ -34,11 +35,38 @@ use TYPO3\CMS\Form\Type\FormDefinitionArray;
  */
 class FormDefinitionArrayConverter extends AbstractTypeConverter
 {
+    /**
+     * The services come as closures: Extbase's PropertyMapper builds every registered type converter for each
+     * plugin request, also in the frontend where no form definition is ever converted. Built eagerly, they pulled
+     * the form YAML configuration and the backend router (RTE configuration) into every Extbase plugin request.
+     *
+     * @param \Closure(): FormDefinitionValidationService $formDefinitionValidationService
+     * @param \Closure(): FormDefinitionConversionService $formDefinitionConversionService
+     * @param \Closure(): ConfigurationService $configurationService
+     */
     public function __construct(
-        protected readonly FormDefinitionValidationService $formDefinitionValidationService,
-        protected readonly FormDefinitionConversionService $formDefinitionConversionService,
-        protected readonly ConfigurationService $configurationService,
+        #[AutowireServiceClosure(FormDefinitionValidationService::class)]
+        private readonly \Closure $formDefinitionValidationService,
+        #[AutowireServiceClosure(FormDefinitionConversionService::class)]
+        private readonly \Closure $formDefinitionConversionService,
+        #[AutowireServiceClosure(ConfigurationService::class)]
+        private readonly \Closure $configurationService,
     ) {}
+
+    protected function validationService(): FormDefinitionValidationService
+    {
+        return ($this->formDefinitionValidationService)();
+    }
+
+    protected function conversionService(): FormDefinitionConversionService
+    {
+        return ($this->formDefinitionConversionService)();
+    }
+
+    protected function configurationService(): ConfigurationService
+    {
+        return ($this->configurationService)();
+    }
 
     /**
      * Convert from $source to $targetType, a noop if the source is an array.
@@ -74,18 +102,18 @@ class FormDefinitionArrayConverter extends AbstractTypeConverter
         // A modification of the properties "prototypeName" and "identifier" from the root form element
         // through the form editor is always forbidden.
         try {
-            if (!$this->formDefinitionValidationService->isPropertyValueEqualToHistoricalValue([$identifier, 'identifier'], $identifier, $rawFormDefinitionArray['_orig_identifier'] ?? [], $sessionToken)) {
+            if (!$this->validationService()->isPropertyValueEqualToHistoricalValue([$identifier, 'identifier'], $identifier, $rawFormDefinitionArray['_orig_identifier'] ?? [], $sessionToken)) {
                 throw new PropertyException('Unauthorized modification of "identifier".', 1528538324);
             }
 
-            if (!$this->formDefinitionValidationService->isPropertyValueEqualToHistoricalValue([$identifier, 'prototypeName'], $prototypeName, $rawFormDefinitionArray['_orig_prototypeName'] ?? [], $sessionToken)) {
+            if (!$this->validationService()->isPropertyValueEqualToHistoricalValue([$identifier, 'prototypeName'], $prototypeName, $rawFormDefinitionArray['_orig_prototypeName'] ?? [], $sessionToken)) {
                 throw new PropertyException('Unauthorized modification of "prototype name".', 1528538323);
             }
         } catch (PropertyException $e) {
             throw new PropertyException('Unauthorized modification of "prototype name" or "identifier".', 1528538322);
         }
 
-        $this->formDefinitionValidationService->validateFormDefinitionProperties($rawFormDefinitionArray, $prototypeName, $sessionToken);
+        $this->validationService()->validateFormDefinitionProperties($rawFormDefinitionArray, $prototypeName, $sessionToken);
 
         // @todo move all the transformations to FormDefinitionConversionService
         $rawFormDefinitionArray = $this->filterEmptyArrays($rawFormDefinitionArray);
@@ -96,15 +124,15 @@ class FormDefinitionArrayConverter extends AbstractTypeConverter
 
         // Transform RTE content using RteHtmlParser before persistence
         if ($rtePropertyPaths !== []) {
-            $rawFormDefinitionArray = $this->formDefinitionConversionService->transformRteContentForPersistence(
+            $rawFormDefinitionArray = $this->conversionService()->transformRteContentForPersistence(
                 $rawFormDefinitionArray,
                 $rtePropertyPaths
             );
         }
 
         // Sanitize HTML: RTE fields use HtmlSanitizer, all others use strip_tags
-        $rawFormDefinitionArray = $this->formDefinitionConversionService->sanitizeHtml($rawFormDefinitionArray, $rtePropertyPaths);
-        $rawFormDefinitionArray = $this->formDefinitionConversionService->removeHmacData($rawFormDefinitionArray);
+        $rawFormDefinitionArray = $this->conversionService()->sanitizeHtml($rawFormDefinitionArray, $rtePropertyPaths);
+        $rawFormDefinitionArray = $this->conversionService()->removeHmacData($rawFormDefinitionArray);
 
         // Filter empty arrays again after removeHmacData, as removing _orig_* entries
         // can leave previously non-empty arrays (e.g. fluidAdditionalAttributes) empty.
@@ -177,7 +205,7 @@ class FormDefinitionArrayConverter extends AbstractTypeConverter
 
     protected function retrieveSessionToken(string $formPersistenceIdentifier): string
     {
-        return $this->formDefinitionConversionService->retrieveSessionToken($formPersistenceIdentifier);
+        return $this->conversionService()->retrieveSessionToken($formPersistenceIdentifier);
     }
 
     /**
@@ -193,8 +221,8 @@ class FormDefinitionArrayConverter extends AbstractTypeConverter
         }
 
         try {
-            $prototypeConfiguration = $this->configurationService->getPrototypeConfiguration($prototypeName);
-            return $this->formDefinitionConversionService->extractRtePropertyPaths($prototypeConfiguration);
+            $prototypeConfiguration = $this->configurationService()->getPrototypeConfiguration($prototypeName);
+            return $this->conversionService()->extractRtePropertyPaths($prototypeConfiguration);
         } catch (\Exception $e) {
             // If prototype configuration is not available, return empty array
             return [];
