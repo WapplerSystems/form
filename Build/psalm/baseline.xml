@@ -5,11 +5,6 @@
       <code><![CDATA[(string)$this->coreUriBuilder->buildUriFromRoute('form_manager')]]></code>
     </TaintedRedirect>
   </file>
-  <file src="Classes/Domain/Finishers/AbstractFinisher.php">
-    <NoValue>
-      <code><![CDATA[return $needle;]]></code>
-    </NoValue>
-  </file>
   <file src="Classes/Service/FormTransferService.php">
     <InaccessibleProperty>
       <code><![CDATA[$node->nodeValue]]></code>

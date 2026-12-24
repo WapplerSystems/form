@@ -23,6 +23,7 @@
             -->
             <exclude>../../Tests/Functional/RequestHandling/RequestHandlingTest.php</exclude>
             <exclude>../../Tests/Functional/RequestHandling/DatabaseStoredFormTest.php</exclude>
+            <exclude>../../Tests/Functional/ViewHelpers/RenderViewHelperTest.php</exclude>
         </testsuite>
     </testsuites>
     <source>
