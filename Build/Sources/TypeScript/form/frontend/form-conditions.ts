@@ -25,6 +25,11 @@ interface WsVariantRule {
   required?: boolean;
 }
 
+/** State of an element as defined, before any variant - used when no condition matches. */
+interface WsInitialState {
+  enabled?: boolean;
+}
+
 (function (): void {
   'use strict';
 
@@ -198,7 +203,7 @@ interface WsVariantRule {
     return values;
   }
 
-  function applyElement(container: HTMLElement, rules: WsVariantRule[], values: FormValues): void {
+  function applyElement(container: HTMLElement, rules: WsVariantRule[], values: FormValues, initial: WsInitialState = {}): void {
     const inputs = Array.from(container.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea'));
     const hasEnabledRule = rules.some((r) => Object.prototype.hasOwnProperty.call(r, 'enabled'));
     const hasRequiredRule = rules.some((r) => r.required === true);
@@ -211,6 +216,8 @@ interface WsVariantRule {
         if (rule.required === true) { effRequired = true; }
       }
     });
+    // no matching condition: fall back to the defined state, which may be hidden
+    if (effEnabled === undefined && initial.enabled === false) { effEnabled = false; }
 
     const hidden = hasEnabledRule && effEnabled === false;
     if (hasEnabledRule) {
@@ -229,13 +236,13 @@ interface WsVariantRule {
     }
   }
 
-  function setupForm(form: HTMLFormElement, elements: Record<string, WsVariantRule[]>): void {
+  function setupForm(form: HTMLFormElement, elements: Record<string, WsVariantRule[]>, initial: Record<string, WsInitialState> = {}): void {
     const apply = (): void => {
       const values = collectValues(form);
       Object.keys(elements).forEach((identifier) => {
         const container = form.querySelector<HTMLElement>('[data-form-element="' + (window.CSS && CSS.escape ? CSS.escape(identifier) : identifier) + '"]');
         if (container) {
-          applyElement(container, elements[identifier], values);
+          applyElement(container, elements[identifier], values, initial[identifier] || {});
         }
       });
     };
@@ -256,14 +263,14 @@ interface WsVariantRule {
       island.setAttribute('data-form-conditions-bound', '1');
       const form = island.closest('form');
       if (!(form instanceof HTMLFormElement)) { return; }
-      let data: { elements?: Record<string, WsVariantRule[]> };
+      let data: { elements?: Record<string, WsVariantRule[]>; initial?: Record<string, WsInitialState> };
       try {
         data = JSON.parse(island.textContent || '{}');
       } catch {
         return;
       }
       if (data.elements && typeof data.elements === 'object') {
-        setupForm(form, data.elements);
+        setupForm(form, data.elements, data.initial && typeof data.initial === 'object' ? data.initial : {});
       }
     });
   }
