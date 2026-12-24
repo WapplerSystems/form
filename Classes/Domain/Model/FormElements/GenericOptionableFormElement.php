@@ -48,6 +48,6 @@ class GenericOptionableFormElement extends GenericFormElement implements Process
 
     protected function mapValueToOption(mixed $value, array $options): mixed
     {
-        return $options[$value] ?? $value;
+        return $options[$value ?? ''] ?? $value;
     }
 }
