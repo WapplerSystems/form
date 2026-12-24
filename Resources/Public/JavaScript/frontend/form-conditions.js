@@ -226,7 +226,7 @@
         });
         return values;
     }
-    function applyElement(container, rules, values) {
+    function applyElement(container, rules, values, initial = {}) {
         const inputs = Array.from(container.querySelectorAll('input, select, textarea'));
         const hasEnabledRule = rules.some((r) => Object.prototype.hasOwnProperty.call(r, 'enabled'));
         const hasRequiredRule = rules.some((r) => r.required === true);
@@ -242,6 +242,10 @@
                 }
             }
         });
+        // no matching condition: fall back to the defined state, which may be hidden
+        if (effEnabled === undefined && initial.enabled === false) {
+            effEnabled = false;
+        }
         const hidden = hasEnabledRule && effEnabled === false;
         if (hasEnabledRule) {
             container.style.display = hidden ? 'none' : '';
@@ -261,13 +265,13 @@
             inputs.forEach((input) => { input.required = false; });
         }
     }
-    function setupForm(form, elements) {
+    function setupForm(form, elements, initial = {}) {
         const apply = () => {
             const values = collectValues(form);
             Object.keys(elements).forEach((identifier) => {
                 const container = form.querySelector('[data-form-element="' + (window.CSS && CSS.escape ? CSS.escape(identifier) : identifier) + '"]');
                 if (container) {
-                    applyElement(container, elements[identifier], values);
+                    applyElement(container, elements[identifier], values, initial[identifier] || {});
                 }
             });
         };
@@ -296,7 +300,7 @@
                 return;
             }
             if (data.elements && typeof data.elements === 'object') {
-                setupForm(form, data.elements);
+                setupForm(form, data.elements, data.initial && typeof data.initial === 'object' ? data.initial : {});
             }
         });
     }
