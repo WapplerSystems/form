@@ -109,6 +109,7 @@ const defaultConfiguration = {
 };
 let configuration = null;
 let formEditorApp = null;
+let renderedFormElementIdentifierPath = null;
 function getFormEditorApp() {
     return formEditorApp;
 }
@@ -246,14 +247,14 @@ function listenOnElementBrowser() {
     elementBrowserListenerRegistered = true;
     window.addEventListener('message', function (e) {
         if (!MessageUtility.verifyOrigin(e.origin)) {
-            throw 'Denied message sent by ' + e.origin;
+            throw new Error('Denied message sent by ' + e.origin);
         }
         if (e.data.actionName === 'typo3:elementBrowser:elementAdded') {
             if (typeof e.data.fieldName === 'undefined') {
-                throw 'fieldName not defined in message';
+                throw new Error('fieldName not defined in message');
             }
             if (typeof e.data.value === 'undefined') {
-                throw 'value not defined in message';
+                throw new Error('value not defined in message');
             }
             const result = e.data.value.split('_');
             const targetEl = document.querySelector(getHelper().getDomElementDataAttribute('contentElementSelectorTarget', 'bracesWithKeyValue', [e.data.fieldName]));
@@ -482,10 +483,18 @@ export function renderEditors(formElement, callback) {
         formElement = getCurrentlySelectedFormElement();
     }
     const inspectorEl = getInspectorDomElement();
+    const scrollContainer = inspectorEl?.closest('.formeditor-inspector-inner');
+    const formElementIdentifierPath = typeof formElement === 'string'
+        ? formElement
+        : formElement.get('__identifierPath');
+    const scrollTop = formElementIdentifierPath === renderedFormElementIdentifierPath
+        ? scrollContainer?.scrollTop ?? 0
+        : 0;
+    renderedFormElementIdentifierPath = formElementIdentifierPath;
     if (inspectorEl) {
         inspectorEl.replaceChildren();
     }
-    const formElementTypeDefinition = getFormElementDefinition(formElement, undefined);
+    const formElementTypeDefinition = getFormElementDefinition(formElement);
     if (!Array.isArray(formElementTypeDefinition.editors)) {
         return;
     }
@@ -513,9 +522,12 @@ export function renderEditors(formElement, callback) {
     if (typeof callback === 'function') {
         callback();
     }
+    if (scrollContainer) {
+        scrollContainer.scrollTop = scrollTop;
+    }
 }
 export function renderCollectionElementEditors(collectionName, collectionElementIdentifier) {
-    let collapseWrapper, collapsePanel, collectionContainer;
+    let collapseWrapper = null, collapsePanel = null, collectionContainer;
     assert(getUtility().isNonEmptyString(collectionName), 'Invalid parameter "collectionName"', 1478354853);
     assert(getUtility().isNonEmptyString(collectionElementIdentifier), 'Invalid parameter "collectionElementIdentifier"', 1478354854);
     const collectionElementConfiguration = getFormEditorApp().getPropertyCollectionElementConfiguration(collectionElementIdentifier, collectionName);
@@ -1127,7 +1139,7 @@ export function renderPropertyGridEditor(editorConfiguration, editorHtml, collec
         const formElement = getCurrentlySelectedFormElement();
         const fullPropertyPath = propertyPathPrefix + editorConfiguration.propertyPath;
         const rawData = formElement.get(fullPropertyPath) || {};
-        let propertyEntries;
+        let propertyEntries = [];
         if (Array.isArray(rawData)) {
             // Handle array of objects: [{_label, _value}] or raw values
             propertyEntries = rawData.map((item, index) => ({
@@ -1185,6 +1197,9 @@ export function renderPropertyGridEditor(editorConfiguration, editorHtml, collec
     if (propertyGridEditor.enableLabelFormElementSelectionButton || propertyGridEditor.enableValueFormElementSelectionButton) {
         propertyGridEditor.formElements = getFormElementSelectorEntries();
     }
+    // Ensure 'defaultValue' has a registered publisher topic so that
+    // set('defaultValue', ...) fires the 'core/formElement/somePropertyChanged' event.
+    getCurrentlySelectedFormElement().on(propertyPathPrefix + 'defaultValue', 'core/formElement/somePropertyChanged');
     propertyGridEditor.addEventListener(PropertyGridEditorUpdateEvent.eventName, (event) => {
         const entries = event.data;
         const defaultValues = [];
@@ -1208,10 +1223,14 @@ export function renderPropertyGridEditor(editorConfiguration, editorHtml, collec
             getCurrentlySelectedFormElement().set(propertyPathPrefix + 'defaultValue', defaultValues);
         }
         else {
-            getCurrentlySelectedFormElement().set(propertyPathPrefix + 'defaultValue', defaultValues[0] ?? '', true);
+            getCurrentlySelectedFormElement().set(propertyPathPrefix + 'defaultValue', defaultValues[0] ?? '');
         }
-        getCurrentlySelectedFormElement().set(propertyPathPrefix + editorConfiguration.propertyPath, newData);
-        validateCollectionElement(propertyPathPrefix + editorConfiguration.propertyPath, editorHtml);
+        const optionsPropertyPath = propertyPathPrefix + editorConfiguration.propertyPath;
+        const oldData = getCurrentlySelectedFormElement().get(optionsPropertyPath);
+        if (JSON.stringify(oldData) !== JSON.stringify(newData)) {
+            getCurrentlySelectedFormElement().set(optionsPropertyPath, newData);
+        }
+        validateCollectionElement(optionsPropertyPath, editorHtml);
     });
     validateCollectionElement(propertyPathPrefix + editorConfiguration.propertyPath, editorHtml);
 }
@@ -1409,7 +1428,7 @@ export function renderTypo3WinBrowserEditor(editorConfiguration, editorHtml, col
     renderDescription(editorConfiguration, editorHtml);
     const formEl = editorHtml.querySelector('form');
     if (formEl) {
-        formEl.name = editorConfiguration.propertyPath;
+        formEl.name = editorConfiguration.propertyPath ?? '';
     }
     Icons.getIcon(editorConfiguration.iconIdentifier, Icons.sizes.small).then(function (icon) {
         const imageEl = getHelper().getTemplatePropertyElement('image', editorHtml);
@@ -1582,6 +1601,7 @@ export function renderDescription(editorConfiguration, editorHtml) {
 }
 export function bootstrap(_formEditorApp, customConfiguration) {
     formEditorApp = _formEditorApp;
+    renderedFormElementIdentifierPath = null;
     configuration = merge({}, defaultConfiguration, customConfiguration ?? {});
     Helper.bootstrap(formEditorApp);
     return this;

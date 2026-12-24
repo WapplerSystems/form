@@ -56,10 +56,7 @@ export function assert(test: boolean|(() => boolean), message: string, messageCo
     if (messageCode) {
       message = message + ' (' + messageCode + ')';
     }
-    if ('undefined' !== typeof Error) {
-      throw new Error(message);
-    }
-    throw message;
+    throw new Error(message);
   }
 }
 
@@ -146,9 +143,9 @@ export class FormManager {
    * @throws 1477506508
    */
   public getAjaxEndpoint(endpointName: string): string {
-    assert(typeof this.configuration.endpoints[endpointName] !== 'undefined', 'Endpoint ' + endpointName + ' does not exist', 1477506508);
+    assert(typeof this.configuration.endpoints![endpointName] !== 'undefined', 'Endpoint ' + endpointName + ' does not exist', 1477506508);
 
-    return this.configuration.endpoints[endpointName];
+    return this.configuration.endpoints![endpointName];
   }
 
   /**
@@ -156,7 +153,7 @@ export class FormManager {
    */
   public run(): FormManager {
     if (this.isRunning) {
-      throw 'You can not run the app twice (1475942618)';
+      throw new Error('You can not run the app twice (1475942618)');
     }
 
     this.bootstrap();
@@ -182,7 +179,7 @@ export class FormManager {
   }
 }
 
-let formManagerInstance: FormManager = null;
+let formManagerInstance: FormManager | null = null;
 /**
  * Return a singleton instance of a "FormManager" object.
  */

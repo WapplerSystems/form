@@ -252,7 +252,7 @@ export class FormEditorTree extends Tree {
   private nodeMatchesSearchTerm(node: TreeNodeInterface, term: string): boolean {
     return node.name.toLowerCase().includes(term)
         || node.identifier.toLowerCase().includes(term)
-        || (node.note && node.note.toLowerCase().includes(term));
+        || (node.note !== undefined && node.note.toLowerCase().includes(term));
   }
 
   public override async loadData(): Promise<void> {
@@ -576,7 +576,7 @@ export class FormEditorTree extends Tree {
     }
 
     // Determine the target depth after drop
-    const targetDepth = this.getTargetDepthAfterDrop(targetNode, position);
+    const targetDepth = this.getTargetDepthAfterDrop(targetNode, position!);
 
     // Rule: Top-level elements (Pages) must always be at depth 1
     if (draggingFormElement?.isTopLevel && targetDepth !== TOP_LEVEL_DEPTH) {

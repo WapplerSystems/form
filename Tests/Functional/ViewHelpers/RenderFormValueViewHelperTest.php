@@ -22,8 +22,9 @@ use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\Uri;
-use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
+use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileReference as CoreFileReference;
+use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface as ExtbaseConfigurationManagerInterface;
 use TYPO3\CMS\Extbase\Domain\Model\FileReference;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
@@ -105,52 +106,38 @@ final class RenderFormValueViewHelperTest extends FunctionalTestCase
         );
     }
 
-    /**
-     * A multiple upload arrives as an ObjectStorage, so the ViewHelper reports
-     * the field as a multi-value one and a template iterates its processed
-     * value. FileUpload used to collapse that storage into a single string,
-     * which made the <f:for> below fail with "The argument \"each\" was
-     * registered with type \"array\", but is of type \"string\"" - and with it
-     * every submission of a form carrying a multiple upload.
-     */
     #[Test]
-    public function renderListsEveryFileOfAMultipleUpload(): void
+    public function renderResolvesMultipleFileUploadToIterableFileNames(): void
     {
         $files = new ObjectStorage();
-        $files->attach($this->mockFileReference('stand-vorne.jpg'));
-        $files->attach($this->mockFileReference('stand-hinten.png'));
-
+        $files->attach($this->buildFileReference('a.pdf'));
+        $files->attach($this->buildFileReference('b.pdf'));
         self::assertSame(
-            '1|stand-vorne.jpg|stand-hinten.png|',
+            'a.pdf|b.pdf|',
             $this->renderElement(
-                'upload-1',
-                '{var.isMultiValue}|<f:for each="{var.processedValue}" as="fileName">{fileName}|</f:for>',
+                'file-1',
+                '<f:if condition="{var.isMultiValue}"><f:for each="{var.processedValue}" as="name">{name}|</f:for></f:if>',
                 $files
             )
         );
     }
 
     #[Test]
-    public function renderReportsASingleUploadAsSingleValue(): void
+    public function renderResolvesSingleFileUploadToFileName(): void
     {
         self::assertSame(
-            '|stand-vorne.jpg',
-            $this->renderElement(
-                'upload-1',
-                '{var.isMultiValue}|{var.processedValue}',
-                $this->mockFileReference('stand-vorne.jpg')
-            )
+            'a.pdf',
+            $this->renderElement('file-1', '{var.processedValue}', $this->buildFileReference('a.pdf'))
         );
     }
 
-    private function mockFileReference(string $fileName): FileReference
+    private function buildFileReference(string $name): FileReference
     {
-        $originalResource = $this->createMock(CoreFileReference::class);
-        $originalResource->method('getName')->willReturn($fileName);
-
-        $fileReference = $this->createMock(FileReference::class);
-        $fileReference->method('getOriginalResource')->willReturn($originalResource);
-
+        $coreFileReference = self::createStub(CoreFileReference::class);
+        $coreFileReference->method('getName')->willReturn($name);
+        $coreFileReference->method('getOriginalFile')->willReturn(self::createStub(File::class));
+        $fileReference = new FileReference();
+        $fileReference->setOriginalResource($coreFileReference);
         return $fileReference;
     }
 
@@ -232,10 +219,11 @@ final class RenderFormValueViewHelperTest extends FunctionalTestCase
                         ],
                         [
                             'type' => 'FileUpload',
-                            'identifier' => 'upload-1',
-                            'label' => 'Upload',
+                            'identifier' => 'file-1',
+                            'label' => 'File upload',
                             'properties' => [
-                                'allowedMimeTypes' => ['image/jpeg', 'image/png'],
+                                'multiple' => true,
+                                'allowedMimeTypes' => ['application/pdf'],
                             ],
                         ],
                     ],

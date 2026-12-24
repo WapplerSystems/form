@@ -21,6 +21,7 @@ import * as InspectorComponent from '@typo3/form/backend/form-editor/inspector-c
 import * as StageComponent from '@typo3/form/backend/form-editor/stage-component';
 import * as Helper from '@typo3/form/backend/form-editor/helper';
 import Icons from '@typo3/backend/icons';
+import Modal from '@typo3/backend/modal';
 import Notification from '@typo3/backend/notification';
 import { loadModule } from '@typo3/core/java-script-item-processor';
 
@@ -70,13 +71,13 @@ const configuration: Partial<HelperConfiguration> = {
     buttonHeaderViewModePreview: 'buttonViewModePreview',
     buttonFormSettings: 'formSettings',
     buttonToggleStructure: 'formeditorStructureToggle',
-    buttonExpandInspector: 'formeditorInspectorExpand',
     buttonCollapseInspector: 'formeditorInspectorCollapse',
     buttonNewPage: 'newPage',
     iconMailform: 'content-form',
     iconSave: 'actions-document-save',
     iconSaveSpinner: 'spinner-circle',
     inspectorSection: 'inspectorSection',
+    inspectorTitle: 'inspectorTitle',
     moduleLoadingIndicator: 'moduleLoadingIndicator',
     moduleWrapper: 'moduleWrapper',
     stageArea: 'stageArea',
@@ -93,15 +94,23 @@ const configuration: Partial<HelperConfiguration> = {
 
 let previewMode: boolean = false;
 
-let formEditorApp: FormEditor = null;
+let inspectorDockedMediaQuery: MediaQueryList | null = null;
 
-let structureComponent: typeof TreeComponent = null;
+let inspectorSheetFromEndMediaQuery: MediaQueryList | null = null;
 
-let modalsComponent: typeof ModalsComponent = null;
+let inspectorCloseRequest: number = 0;
 
-let inspectorsComponent: typeof InspectorComponent = null;
+let inspectorSheetOpenBeforeDocking: boolean = false;
 
-let stageComponent: typeof StageComponent = null;
+let formEditorApp: FormEditor | null = null;
+
+let structureComponent: typeof TreeComponent | null = null;
+
+let modalsComponent: typeof ModalsComponent | null = null;
+
+let inspectorsComponent: typeof InspectorComponent | null = null;
+
+let stageComponent: typeof StageComponent | null = null;
 
 function getRootFormElement(): FormElement {
   return getFormEditorApp().getRootFormElement();
@@ -331,7 +340,7 @@ function structureComponentSetup(): void {
     getFormEditorApp(),
     document.querySelector<HTMLElement>(getHelper().getDomElementDataAttribute('identifier', 'bracesWithKeyValue', [
       getHelper().getDomElementDataAttributeValue('structure')
-    ]))
+    ]))!
   );
 
   const iconMailformEl = document.querySelector(
@@ -379,7 +388,7 @@ function stageComponentSetup(): void {
     getFormEditorApp(),
     document.querySelector<HTMLElement>(getHelper().getDomElementDataAttribute('identifier', 'bracesWithKeyValue', [
       getHelper().getDomElementDataAttributeValue('stageArea')
-    ]))
+    ]))!
   );
 
   const stagePanelEl = getStage().getStagePanelDomElement();
@@ -415,12 +424,19 @@ function buttonsSetup(): void {
     qs('structureSection')?.classList.toggle('formeditor-inspector-expanded');
   });
 
-  qs('buttonExpandInspector')?.addEventListener('click', function() {
-    qs('inspectorSection')?.classList.add('formeditor-inspector-expanded');
+  qs('buttonCollapseInspector')?.addEventListener('click', function() {
+    hideInspectorSidebar();
   });
 
-  qs('buttonCollapseInspector')?.addEventListener('click', function() {
-    qs('inspectorSection')?.classList.remove('formeditor-inspector-expanded');
+  const inspectorDialog = getInspectorDialog();
+  inspectorDialog?.addEventListener('cancel', function(e: Event) {
+    e.preventDefault();
+    hideInspectorSidebar();
+  });
+  inspectorDialog?.addEventListener('click', function(e: MouseEvent) {
+    if (e.target === inspectorDialog) {
+      hideInspectorSidebar();
+    }
   });
 
   qs('buttonFormSettings')?.addEventListener('click', function() {
@@ -473,14 +489,14 @@ function buttonsSetup(): void {
  * ************************************************************/
 
 export function getFormEditorApp(): FormEditor {
-  return formEditorApp;
+  return formEditorApp!;
 }
 
 export function getHelper(_configuration?: HelperConfiguration): typeof Helper {
   if (getUtility().isUndefinedOrNull(_configuration)) {
     return Helper.setConfiguration(configuration);
   }
-  return Helper.setConfiguration(_configuration);
+  return Helper.setConfiguration(_configuration!);
 }
 
 export function getFormElementDefinition<T extends keyof FormElementDefinition>(
@@ -507,7 +523,7 @@ export function setPreviewMode(newPreviewMode: boolean): void {
  * ************************************************************/
 
 export function getStructure(): typeof TreeComponent {
-  return structureComponent;
+  return structureComponent!;
 }
 
 /**
@@ -569,7 +585,7 @@ export function setStructureRootElementTitle(title?: string): void {
   }
   const el = getStructureRootElement();
   if (el) {
-    el.textContent = title;
+    el.textContent = title!;
   }
 }
 
@@ -612,14 +628,14 @@ export function addStructureValidationResults(): void {
  * ************************************************************/
 
 export function getModals(): typeof ModalsComponent {
-  return modalsComponent;
+  return modalsComponent!;
 }
 
 export function showRemoveFormElementModal(formElement?: FormElement): void {
   if (getUtility().isUndefinedOrNull(formElement)) {
     formElement = getCurrentlySelectedFormElement();
   }
-  getModals().showRemoveFormElementModal(formElement);
+  getModals().showRemoveFormElementModal(formElement!);
 }
 
 export function showRemoveCollectionElementModal(
@@ -630,7 +646,7 @@ export function showRemoveCollectionElementModal(
   if (getUtility().isUndefinedOrNull(formElement)) {
     formElement = getCurrentlySelectedFormElement();
   }
-  getModals().showRemoveCollectionElementModal(collectionElementIdentifier, collectionName, formElement);
+  getModals().showRemoveCollectionElementModal(collectionElementIdentifier, collectionName, formElement!);
 }
 
 export function showCloseConfirmationModal(): void {
@@ -661,7 +677,7 @@ export function showValidationErrorsModal(): void {
  * ************************************************************/
 
 export function getInspector(): typeof InspectorComponent {
-  return inspectorsComponent;
+  return inspectorsComponent!;
 }
 
 /**
@@ -744,16 +760,219 @@ export function renderInspectorEditors(formElement?: FormElement | string): void
   applyReadOnlyToInspector();
 }
 
-export function focusFirstInspectorInput(): void {
+export function focusFirstInspectorInput(selectContent: boolean = false): void {
   const inspectorSection = document.querySelector(getHelper().getDomElementDataIdentifierSelector('inspectorSection'));
   if (inspectorSection) {
     const firstInput = inspectorSection.querySelector<HTMLElement>('input, select, textarea');
-    firstInput?.focus();
+    // The rich text editor hides its textarea, which cannot take the focus then
+    const focusTarget = firstInput?.closest<HTMLElement>('typo3-rte-ckeditor-ckeditor5') ?? firstInput;
+    focusTarget?.focus();
+    if (selectContent && focusTarget && 'select' in focusTarget) {
+      (focusTarget as HTMLInputElement).select();
+    }
   }
 }
 
+function focusSelectedStageElement(): void {
+  const selectedStageElement = getStage().getAbstractViewFormElementDomElement();
+  const focusTarget = selectedStageElement?.matches('[tabindex]')
+    ? selectedStageElement
+    : selectedStageElement?.querySelector<HTMLElement>('button')
+      ?? document.querySelector<HTMLElement>(getHelper().getDomElementDataIdentifierSelector('buttonFormSettings'));
+  focusTarget?.focus({ preventScroll: true });
+}
+
+/**
+ * Scrolls a newly inserted element into view on the stage and moves the focus
+ * into its first inspector field, with the default value selected, or onto the
+ * stage element where the inspector is not docked. Elements are inserted from
+ * a modal, which keeps the form editor inert while it is open and returns the
+ * focus to its trigger once it is hidden, so both happen only after that.
+ */
+export function revealInsertedFormElement(): void {
+  const reveal = (): void => {
+    if (isInspectorSidebarOverlay()) {
+      focusSelectedStageElement();
+    } else {
+      focusFirstInspectorInput(true);
+    }
+    getStage().getAbstractViewFormElementDomElement()?.scrollIntoView({ block: 'nearest' });
+  };
+  const insertModal = Modal.currentModal;
+  if (insertModal?.isConnected) {
+    insertModal.addEventListener('typo3-modal-hidden', reveal, { once: true });
+  } else {
+    reveal();
+  }
+}
+
+/**
+ * Opens the inspector as modal sheet where it is not docked beside the stage.
+ */
 export function showInspectorSidebar(): void {
-  document.querySelector(getHelper().getDomElementDataIdentifierSelector('inspectorSection'))?.classList.add('formeditor-inspector-expanded');
+  const inspectorDialog = getInspectorDialog();
+  if (!inspectorDialog || !isInspectorSidebarOverlay()) {
+    return;
+  }
+  if (inspectorDialog.open && inspectorDialog.classList.contains('modal-closing')) {
+    inspectorCloseRequest++;
+    inspectorDialog.classList.remove('modal-closing');
+    return;
+  }
+  if (!inspectorDialog.open) {
+    // Left in place on close, the dialog would otherwise fade in again
+    // while its display transition still runs
+    inspectorDialog.classList.remove('modal-closing');
+    inspectorDialog.querySelector('.formeditor-inspector-inner')?.scrollTo({ top: 0 });
+    inspectorDialog.showModal();
+  }
+}
+
+/**
+ * Moves the focus into the inspector. As modal sheet it lands on the close
+ * button, so touch devices do not open their on-screen keyboard.
+ */
+export function focusInspectorSidebar(): void {
+  if (!isInspectorSidebarOverlay()) {
+    focusFirstInspectorInput();
+    return;
+  }
+  document.querySelector<HTMLElement>(getHelper().getDomElementDataIdentifierSelector('buttonCollapseInspector'))
+    ?.focus({ preventScroll: true });
+}
+
+/**
+ * Closes the modal sheet with the closing animation of backend modals and
+ * returns the focus to the stage element it was opened for.
+ */
+export function hideInspectorSidebar(): void {
+  const inspectorDialog = getInspectorDialog();
+  if (!inspectorDialog?.matches(':modal') || inspectorDialog.classList.contains('modal-closing')) {
+    return;
+  }
+  const closeRequest = ++inspectorCloseRequest;
+  inspectorDialog.classList.add('modal-closing');
+  new Promise<void>((resolve) => {
+    const onTransitionEnd = (e: TransitionEvent): void => {
+      if (e.target === inspectorDialog) {
+        inspectorDialog.removeEventListener('transitionend', onTransitionEnd);
+        resolve();
+      }
+    };
+    inspectorDialog.addEventListener('transitionend', onTransitionEnd);
+    // Fallback if transitionend is not fired, the animation takes 300ms
+    window.setTimeout(() => {
+      inspectorDialog.removeEventListener('transitionend', onTransitionEnd);
+      resolve();
+    }, 305);
+  }).then(() => {
+    if (closeRequest !== inspectorCloseRequest) {
+      return;
+    }
+    inspectorDialog.close();
+    focusSelectedStageElement();
+  });
+}
+
+/**
+ * Docks the inspector beside the stage where the content frame leaves the
+ * stage enough room, and turns it into a modal sheet otherwise. Like the
+ * sheet of contextual record editing, that sheet comes from the inline end
+ * unless the window is narrow, whatever room a docked navigation leaves the
+ * content frame.
+ */
+export function setupInspectorLayout(): void {
+  applyInspectorLayout();
+  getInspectorDockedMediaQuery().addEventListener('change', applyInspectorLayout);
+  getInspectorSheetFromEndMediaQuery().addEventListener('change', applyInspectorSheetDirection);
+  setupInspectorTitle();
+}
+
+/**
+ * Mirrors the headline of the selected element into the header of the modal
+ * sheet. The headline is rendered with the editors and completed
+ * asynchronously, once its icon has loaded.
+ */
+function setupInspectorTitle(): void {
+  const inspectorDialog = getInspectorDialog();
+  const title = document.querySelector<HTMLElement>(getHelper().getDomElementDataIdentifierSelector('inspectorTitle'));
+  const content = inspectorDialog?.querySelector<HTMLElement>('.formeditor-inspector-content');
+  if (!title || !content) {
+    return;
+  }
+  const updateTitle = (): void => {
+    const headline = content.querySelector('[data-identifier="inspectorFormElementHeaderEditor"]');
+    title.replaceChildren(...Array.from(headline?.childNodes ?? [], (node) => node.cloneNode(true)));
+  };
+  new MutationObserver(updateTitle).observe(content, { childList: true, subtree: true });
+  updateTitle();
+}
+
+function applyInspectorLayout(): void {
+  const inspectorDialog = getInspectorDialog();
+  if (!inspectorDialog) {
+    return;
+  }
+  const docked = !isInspectorSidebarOverlay();
+  const sheetOpen = inspectorDialog.matches(':modal') && !inspectorDialog.classList.contains('modal-closing');
+  // Switching between both layouts must not run the opening or closing
+  // animation of the modal sheet, which would flash it up for a moment
+  inspectorDialog.classList.add('formeditor-inspector-instant');
+  inspectorCloseRequest++;
+  if (inspectorDialog.open) {
+    inspectorDialog.close();
+  }
+  inspectorDialog.classList.remove('modal-closing');
+  inspectorDialog.classList.toggle('modal', !docked);
+  inspectorDialog.classList.toggle('modal-size-expand', !docked);
+  inspectorDialog.classList.toggle('modal-position-sheet', !docked);
+  inspectorDialog.closest('.formeditor')?.classList.toggle('formeditor-docked', docked);
+  applyInspectorSheetDirection();
+  if (docked) {
+    inspectorSheetOpenBeforeDocking = sheetOpen;
+    // Opened without show(), which would move the focus into the inspector
+    inspectorDialog.setAttribute('open', '');
+  } else if (inspectorSheetOpenBeforeDocking) {
+    inspectorSheetOpenBeforeDocking = false;
+    inspectorDialog.showModal();
+    focusInspectorSidebar();
+  }
+  getComputedStyle(inspectorDialog).getPropertyValue('display');
+  inspectorDialog.classList.remove('formeditor-inspector-instant');
+}
+
+function getInspectorDialog(): HTMLDialogElement | null {
+  return document.querySelector<HTMLDialogElement>(getHelper().getDomElementDataIdentifierSelector('inspectorSection'));
+}
+
+function applyInspectorSheetDirection(): void {
+  getInspectorDialog()?.classList.toggle(
+    'formeditor-inspector-sheet-end',
+    isInspectorSidebarOverlay() && getInspectorSheetFromEndMediaQuery().matches
+  );
+}
+
+function getInspectorDockedMediaQuery(): MediaQueryList {
+  inspectorDockedMediaQuery ??= window.matchMedia('(min-width: 950px)');
+  return inspectorDockedMediaQuery;
+}
+
+function getInspectorSheetFromEndMediaQuery(): MediaQueryList {
+  if (inspectorSheetFromEndMediaQuery === null) {
+    let layoutWindow: Window = window;
+    try {
+      layoutWindow = window.top ?? window;
+      layoutWindow.matchMedia('all');
+    } catch {
+      layoutWindow = window;
+    }
+    inspectorSheetFromEndMediaQuery = layoutWindow.matchMedia('(min-width: 768px)');
+  }
+  return inspectorSheetFromEndMediaQuery;
+}
+
+function isInspectorSidebarOverlay(): boolean {
+  return !getInspectorDockedMediaQuery().matches;
 }
 
 export function renderInspectorCollectionElementEditors(
@@ -769,11 +988,11 @@ export function renderInspectorCollectionElementEditors(
  * ************************************************************/
 
 export function getStage(): typeof StageComponent {
-  return stageComponent;
+  return stageComponent!;
 }
 
 export function setStageHeadline(title?: string): void {
-  getStage().setStageHeadline(title);
+  getStage().setStageHeadline(title!);
 }
 
 export function addStagePanelSelection(): void {
@@ -810,7 +1029,7 @@ export function renderAbstractStageArea(): void {
   };
 
   const renderPostProcess = (): void => {
-    const formElementTypeDefinition = getFormElementDefinition(getCurrentlySelectedFormElement(), undefined);
+    const formElementTypeDefinition = getFormElementDefinition(getCurrentlySelectedFormElement()) as FormElementDefinition;
     getStage().getAllFormElementDomElements().forEach(function(el: HTMLElement) {
       el.addEventListener('mouseenter', function() {
         getStage().getAllFormElementDomElements().forEach((other: HTMLElement) => {
@@ -930,7 +1149,7 @@ export function moveFormElement(
  * @publish view/formElement/removed
  */
 export function removeFormElement(formElement: FormElement, disablePublishersOnSet?: boolean): FormElement {
-  let parentFormElement;
+  let parentFormElement: FormElement | undefined;
 
   if (getUtility().isUndefinedOrNull(formElement)) {
     formElement = getCurrentlySelectedFormElement();
@@ -942,7 +1161,7 @@ export function removeFormElement(formElement: FormElement, disablePublishersOnS
     && getRootFormElement().get('renderables').length === 1
   ) {
     Notification.error(
-      getFormElementDefinition(getRootFormElement(), 'modalRemoveElementLastAvailablePageFlashMessageTitle'),
+      getFormElementDefinition(getRootFormElement(), 'modalRemoveElementLastAvailablePageFlashMessageTitle')!,
       getFormElementDefinition(getRootFormElement(), 'modalRemoveElementLastAvailablePageFlashMessageMessage'),
       2
     );
@@ -952,7 +1171,7 @@ export function removeFormElement(formElement: FormElement, disablePublishersOnS
       getPublisherSubscriber().publish('view/formElement/removed', [parentFormElement]);
     }
   }
-  return parentFormElement;
+  return parentFormElement!;
 }
 
 /**
@@ -969,17 +1188,17 @@ export function createAndAddPropertyCollectionElement(
   getFormEditorApp().createAndAddPropertyCollectionElement(
     collectionElementIdentifier,
     collectionName,
-    formElement,
-    collectionElementConfiguration,
-    referenceCollectionElementIdentifier
+    formElement!,
+    collectionElementConfiguration!,
+    referenceCollectionElementIdentifier!
   );
   if (!disablePublishersOnSet) {
     getPublisherSubscriber().publish('view/collectionElement/new/added', [
       collectionElementIdentifier,
       collectionName,
-      formElement,
-      collectionElementConfiguration,
-      referenceCollectionElementIdentifier
+      formElement!,
+      collectionElementConfiguration!,
+      referenceCollectionElementIdentifier!
     ]);
   }
 }
@@ -1000,7 +1219,7 @@ export function movePropertyCollectionElement(
     position,
     referenceCollectionElement,
     collectionName,
-    formElement,
+    formElement!,
     false
   );
   if (!disablePublishersOnSet) {
@@ -1009,7 +1228,7 @@ export function movePropertyCollectionElement(
       position,
       referenceCollectionElement,
       collectionName,
-      formElement
+      formElement!
     ]);
   }
 }
@@ -1034,8 +1253,8 @@ export function removePropertyCollectionElement(
   if (Array.isArray(collectionElementConfiguration.editors)) {
     for (let i = 0, len1 = collectionElementConfiguration.editors.length; i < len1; ++i) {
       if (Array.isArray(collectionElementConfiguration.editors[i].additionalElementPropertyPaths)) {
-        for (let j = 0, len2 = collectionElementConfiguration.editors[i].additionalElementPropertyPaths.length; j < len2; ++j) {
-          getCurrentlySelectedFormElement().unset(collectionElementConfiguration.editors[i].additionalElementPropertyPaths[j], true);
+        for (let j = 0, len2 = collectionElementConfiguration.editors[i].additionalElementPropertyPaths!.length; j < len2; ++j) {
+          getCurrentlySelectedFormElement().unset(collectionElementConfiguration.editors[i].additionalElementPropertyPaths![j], true);
         }
       } else if (collectionElementConfiguration.editors[i].identifier === 'validationErrorMessage') {
         propertyPath = getFormEditorApp().buildPropertyPath(
@@ -1043,9 +1262,9 @@ export function removePropertyCollectionElement(
         );
         propertyData = getCurrentlySelectedFormElement().get(propertyPath);
         if (!getUtility().isUndefinedOrNull(propertyData)) {
-          for (let j = 0, len2 = collectionElementConfiguration.editors[i].errorCodes.length; j < len2; ++j) {
+          for (let j = 0, len2 = collectionElementConfiguration.editors[i].errorCodes!.length; j < len2; ++j) {
             for (let k = 0, len3 = propertyData.length; k < len3; ++k) {
-              if (parseInt(collectionElementConfiguration.editors[i].errorCodes[j], 10) === parseInt(propertyData[k].code, 10)) {
+              if (parseInt(collectionElementConfiguration.editors[i].errorCodes![j], 10) === parseInt(propertyData[k].code, 10)) {
                 propertyData.splice(k, 1);
                 --len3;
               }
@@ -1061,7 +1280,7 @@ export function removePropertyCollectionElement(
     getPublisherSubscriber().publish('view/collectionElement/removed', [
       collectionElementIdentifier,
       collectionName,
-      formElement
+      formElement!
     ]);
   }
 }
@@ -1071,7 +1290,7 @@ export function removePropertyCollectionElement(
  * ************************************************************/
 
 export function refreshSelectedElementItemsBatch(): void {
-  const formElementTypeDefinition = getFormElementDefinition(getCurrentlySelectedFormElement(), undefined);
+  const formElementTypeDefinition = getFormElementDefinition(getCurrentlySelectedFormElement()) as FormElementDefinition;
 
   removeAllStageElementSelectionsBatch();
   removeAllStructureSelections();
@@ -1086,7 +1305,7 @@ export function refreshSelectedElementItemsBatch(): void {
       addStagePanelSelection();
     } else {
       selectedElement?.classList.add(getHelper().getDomElementClassName('selectedFormElement'));
-      getStage().createAndAddAbstractViewFormElementToolbar(selectedElement, undefined);
+      getStage().createAndAddAbstractViewFormElementToolbar(selectedElement!, undefined);
     }
 
     getStage().getAllFormElementDomElements().forEach((el: HTMLElement) => {
@@ -1134,6 +1353,7 @@ export function onViewReadyBatch(): void {
   hideComponent(document.querySelector<HTMLElement>(getHelper().getDomElementDataIdentifierSelector('moduleLoadingIndicator')));
   showComponent(document.querySelector<HTMLElement>(getHelper().getDomElementDataIdentifierSelector('moduleWrapper')));
   showComponent(document.querySelector<HTMLElement>(getHelper().getDomElementDataIdentifierSelector('inspectorSection')));
+  setupInspectorLayout();
   showComponent(document.querySelector<HTMLElement>(getHelper().getDomElementDataIdentifierSelector('buttonHeaderSave')));
   showComponent(document.querySelector<HTMLElement>(getHelper().getDomElementDataIdentifierSelector('buttonHeaderClose')));
   showComponent(document.querySelector<HTMLElement>(getHelper().getDomElementDataIdentifierSelector('buttonHeaderUndo')));
@@ -1172,7 +1392,8 @@ export function onAbstractViewDndUpdateBatch(
   previousFormElementIdentifierPath: string,
   nextFormElementIdentifierPath: string
 ): void {
-  let movedFormElement, parentFormElementIdentifierPath;
+  let movedFormElement: FormElement | undefined;
+  let parentFormElementIdentifierPath;
   if (nextFormElementIdentifierPath) {
     movedFormElement = moveFormElement(movedFormElementIdentifierPath, 'before', nextFormElementIdentifierPath);
   } else if (previousFormElementIdentifierPath) {
@@ -1190,7 +1411,7 @@ export function onAbstractViewDndUpdateBatch(
     .getAbstractViewFormElementWithinDomElement(movedDomElement)
     ?.setAttribute(
       getHelper().getDomElementDataAttribute('elementIdentifier'),
-      movedFormElement.get('__identifierPath')
+      movedFormElement!.get('__identifierPath')
     );
 }
 
@@ -1227,7 +1448,8 @@ export function onStructureDndUpdateBatch(
   previousFormElementIdentifierPath: string,
   nextFormElementIdentifierPath: string
 ): void {
-  let movedFormElement, parentFormElementIdentifierPath;
+  let movedFormElement: FormElement | undefined;
+  let parentFormElementIdentifierPath;
   if (nextFormElementIdentifierPath) {
     movedFormElement = moveFormElement(movedFormElementIdentifierPath, 'before', nextFormElementIdentifierPath);
   } else if (previousFormElementIdentifierPath) {
@@ -1245,7 +1467,7 @@ export function onStructureDndUpdateBatch(
     .getTreeNodeWithinDomElement(movedDomElement)
     ?.setAttribute(
       getHelper().getDomElementDataAttribute('elementIdentifier'),
-      movedFormElement.get('__identifierPath')
+      movedFormElement!.get('__identifierPath')
     );
 }
 
@@ -1262,7 +1484,7 @@ export function setElementValidationErrorClass(element: HTMLElement | null, clas
   if (getFormEditorApp().getUtility().isUndefinedOrNull(classIdentifier)) {
     element?.classList.replace('panel-default', 'panel-danger');
   } else {
-    element?.classList.add(getHelper().getDomElementClassName(classIdentifier));
+    element?.classList.add(getHelper().getDomElementClassName(classIdentifier!));
   }
 }
 
@@ -1270,7 +1492,7 @@ export function removeElementValidationErrorClass(element: HTMLElement | null, c
   if (getFormEditorApp().getUtility().isUndefinedOrNull(classIdentifier)) {
     element?.classList.replace('panel-danger', 'panel-default');
   } else {
-    element?.classList.remove(getHelper().getDomElementClassName(classIdentifier));
+    element?.classList.remove(getHelper().getDomElementClassName(classIdentifier!));
   }
 }
 
@@ -1326,7 +1548,7 @@ export function showSaveButtonSaveIcon(): void {
 
 export function showSaveSuccessMessage(): void {
   Notification.success(
-    getFormElementDefinition(getRootFormElement(), 'saveSuccessFlashMessageTitle'),
+    getFormElementDefinition(getRootFormElement(), 'saveSuccessFlashMessageTitle')!,
     getFormElementDefinition(getRootFormElement(), 'saveSuccessFlashMessageMessage'),
     2
   );
@@ -1334,8 +1556,8 @@ export function showSaveSuccessMessage(): void {
 
 export function showSaveErrorMessage(response: { message: string }): void {
   Notification.error(
-    getFormElementDefinition(getRootFormElement(), 'saveErrorFlashMessageTitle'),
-    getFormElementDefinition(getRootFormElement(), 'saveErrorFlashMessageMessage') +
+    getFormElementDefinition(getRootFormElement(), 'saveErrorFlashMessageTitle')!,
+    getFormElementDefinition(getRootFormElement(), 'saveErrorFlashMessageMessage')! +
     ' ' +
     response.message
   );

@@ -72,22 +72,22 @@ export class SettingsStep {
             ? this.context.formManager.getAccessibleStorageLocationsForAdapter(storageAdapter)
             : [];
         const storageLocationLabel = storageLocations.find(l => l.value === config.storageLocation)?.label
-            ?? config.storageLocation;
+            ?? config.storageLocation ?? '';
         return [
             ...(isPredefined
                 ? [
                     {
-                        value: prototypeLabel,
+                        value: prototypeLabel ?? '',
                         label: formManagerLabels.get('formManager.form_prototype')
                     },
                     {
-                        value: templateLabel,
+                        value: templateLabel ?? '',
                         label: formManagerLabels.get('formManager.form_template')
                     }
                 ]
                 : []),
             {
-                value: config.formName,
+                value: config.formName ?? '',
                 label: formManagerLabels.get('formManager.form_name')
             },
             {

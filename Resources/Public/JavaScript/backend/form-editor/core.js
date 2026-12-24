@@ -25,10 +25,7 @@ export function assert(test, message, messageCode) {
         if (messageCode) {
             message = message + ' (' + messageCode + ')';
         }
-        if ('undefined' !== typeof Error) {
-            throw new Error(message);
-        }
-        throw message;
+        throw new Error(message);
     }
 }
 export class Utility {
@@ -489,7 +486,8 @@ export class Model {
      * @publish mixed
      */
     unset(key, disablePublishersOnSet) {
-        let parentPropertyData, parentPropertyPath, propertyToRemove;
+        let parentPropertyData, parentPropertyPath;
+        let propertyToRemove;
         assert(utility.isNonEmptyString(key), 'Invalid parameter "key"', 1489321637);
         disablePublishersOnSet = !!disablePublishersOnSet;
         const oldValue = this.get(key);
@@ -912,7 +910,7 @@ export class Repository {
      * @throws 1475364966
      */
     isFormElementIdentifierUsed(identifier) {
-        let identifierFound;
+        let identifierFound = false;
         assert(utility.isNonEmptyString(identifier), 'Invalid parameter "identifier"', 1475364966);
         const checkIdentifier = (formElement) => {
             let formElements;

@@ -34,12 +34,15 @@ use TYPO3\CMS\Core\ExpressionLanguage\RequestWrapper;
 use TYPO3\CMS\Core\ExpressionLanguage\Resolver;
 use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Http\Response;
+use TYPO3\CMS\Core\Schema\LanguageMarker;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\Exception\MissingArrayPathException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\MathUtility;
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
+use TYPO3\CMS\Extbase\Error\Error;
 use TYPO3\CMS\Extbase\Error\Result;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
 use TYPO3\CMS\Extbase\Mvc\RequestInterface;
@@ -73,7 +76,6 @@ use TYPO3\CMS\Form\Event\BeforeFormIsValidatedEvent;
 use TYPO3\CMS\Form\Event\BeforeFormPageProcessedEvent;
 use TYPO3\CMS\Form\Mvc\Validation\EmptyValidator;
 use TYPO3\CMS\Form\Security\HashScope;
-use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 
 /**
@@ -120,8 +122,6 @@ use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 #[Autoconfigure(public: true, shared: false)]
 class FormRuntime implements RootRenderableInterface, \ArrayAccess
 {
-    public const HONEYPOT_NAME_SESSION_IDENTIFIER = 'tx_form_honeypot_name_';
-
     protected FormDefinition $formDefinition;
     protected RequestInterface $request;
     protected ResponseInterface $response;
@@ -172,6 +172,20 @@ class FormRuntime implements RootRenderableInterface, \ArrayAccess
      * @var FinisherInterface
      */
     protected $currentFinisher;
+
+    private bool $honeypotNameIsMissing = false;
+
+    /**
+     * Property paths of the form values whose uploaded files were removed
+     * after the form state had been serialized
+     *
+     * @var list<string>
+     */
+    private array $propertyPathsWithRemovedFiles = [];
+
+    private ?Page $pageWithRemovedUploads = null;
+
+    private ?Result $removedUploadsValidationResult = null;
 
     public function __construct(
         protected readonly ContainerInterface $container,
@@ -259,6 +273,7 @@ class FormRuntime implements RootRenderableInterface, \ArrayAccess
             }
             /* @phpstan-ignore unserialize.allowedClasses.insecure (Integrity check already happens via HMAC validation) */
             $this->formState = unserialize(base64_decode($serializedFormState), ['allowed_classes' => true]);
+            $this->propertyPathsWithRemovedFiles = $this->formState->removeMissingFiles();
         }
     }
 
@@ -313,6 +328,7 @@ class FormRuntime implements RootRenderableInterface, \ArrayAccess
                 }
             }
         }
+        $this->resolveEarlierPageWithRemovedUploads();
         $this->dispatchCurrentPageInitializedEvent($this->lastDisplayedPage);
     }
 
@@ -323,12 +339,18 @@ class FormRuntime implements RootRenderableInterface, \ArrayAccess
 
     /**
      * Get the current page index by resolving the request
+     *
+     * @throws BadRequestException
      */
     private function determineCurrentPageIndex(): int
     {
         /** @var ExtbaseRequestParameters $extbaseRequestParameters */
         $extbaseRequestParameters = $this->request->getAttribute('extbase');
-        $currentPageIndex = (int)$extbaseRequestParameters->getInternalArgument('__currentPage');
+        $currentPageIndexFromRequest = $extbaseRequestParameters->getInternalArgument('__currentPage') ?? 0;
+        if (!MathUtility::canBeInterpretedAsInteger($currentPageIndexFromRequest) || (int)$currentPageIndexFromRequest < 0) {
+            throw new BadRequestException('The requested form page index is invalid.', 1791791661);
+        }
+        $currentPageIndex = (int)$currentPageIndexFromRequest;
         if ($this->userWentBackToPreviousStep()) {
             if ($currentPageIndex < $this->lastDisplayedPage->getIndex()) {
                 $currentPageIndex = $this->lastDisplayedPage->getIndex();
@@ -378,12 +400,14 @@ class FormRuntime implements RootRenderableInterface, \ArrayAccess
                 return;
             }
 
-            $honeypotNameFromSession = $this->getHoneypotNameFromSession($this->lastDisplayedPage);
-            if ($honeypotNameFromSession) {
-                $honeypotElement = $this->lastDisplayedPage->createElement($honeypotNameFromSession, $renderingOptions['honeypot']['formElementToUse']);
-                $validator = $this->validatorResolver->createValidator(EmptyValidator::class, [], $this->request);
-                $honeypotElement->addValidator($validator);
+            $honeypotName = $this->formState->getHoneypotName($this->lastDisplayedPage->getIndex());
+            if ($honeypotName === null) {
+                $this->honeypotNameIsMissing = true;
+                return;
             }
+            $honeypotElement = $this->lastDisplayedPage->createElement($honeypotName, $renderingOptions['honeypot']['formElementToUse']);
+            $validator = $this->validatorResolver->createValidator(EmptyValidator::class, [], $this->request);
+            $honeypotElement->addValidator($validator);
         }
     }
 
@@ -410,75 +434,22 @@ class FormRuntime implements RootRenderableInterface, \ArrayAccess
             }
 
             if (!$this->isFirstRequest()) {
-                $honeypotNameFromSession = $this->getHoneypotNameFromSession($this->lastDisplayedPage);
-                if ($honeypotNameFromSession) {
-                    $honeypotElement = $this->formDefinition->getElementByIdentifier($honeypotNameFromSession);
+                $previousHoneypotName = $this->formState->getHoneypotName($this->lastDisplayedPage->getIndex());
+                if ($previousHoneypotName !== null) {
+                    $honeypotElement = $this->formDefinition->getElementByIdentifier($previousHoneypotName);
                     if ($honeypotElement instanceof FormElementInterface) {
                         $this->lastDisplayedPage->removeElement($honeypotElement);
                     }
                 }
             }
 
-            $elementsCount = count($this->currentPage->getElements());
-            $randomElementNumber = random_int(0, $elementsCount - 1);
             $honeypotName = substr(str_shuffle('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'), 0, random_int(5, 26));
-
-            $referenceElement = $this->currentPage->getElements()[$randomElementNumber];
+            // Keep it last: on reload, Firefox restores values by field index within the form, not by name
             $honeypotElement = $this->currentPage->createElement($honeypotName, $renderingOptions['honeypot']['formElementToUse']);
             $validator = $this->validatorResolver->createValidator(EmptyValidator::class, [], $this->request);
-
             $honeypotElement->addValidator($validator);
-            if (random_int(0, 1) === 1) {
-                $this->currentPage->moveElementAfter($honeypotElement, $referenceElement);
-            } else {
-                $this->currentPage->moveElementBefore($honeypotElement, $referenceElement);
-            }
-            $this->setHoneypotNameInSession($this->currentPage, $honeypotName);
+            $this->formState->setHoneypotName($this->currentPage->getIndex(), $honeypotName);
         }
-    }
-
-    /**
-     * @return string|null
-     */
-    protected function getHoneypotNameFromSession(Page $page)
-    {
-        if ($this->isFrontendUserAuthenticated()) {
-            $honeypotNameFromSession = $this->getFrontendUser()->getKey(
-                'user',
-                self::HONEYPOT_NAME_SESSION_IDENTIFIER . $this->getIdentifier() . $page->getIdentifier()
-            );
-        } else {
-            $honeypotNameFromSession = $this->getFrontendUser()->getKey(
-                'ses',
-                self::HONEYPOT_NAME_SESSION_IDENTIFIER . $this->getIdentifier() . $page->getIdentifier()
-            );
-        }
-        return $honeypotNameFromSession;
-    }
-
-    protected function setHoneypotNameInSession(Page $page, string $honeypotName)
-    {
-        if ($this->isFrontendUserAuthenticated()) {
-            $this->getFrontendUser()->setKey(
-                'user',
-                self::HONEYPOT_NAME_SESSION_IDENTIFIER . $this->getIdentifier() . $page->getIdentifier(),
-                $honeypotName
-            );
-        } else {
-            $this->getFrontendUser()->setKey(
-                'ses',
-                self::HONEYPOT_NAME_SESSION_IDENTIFIER . $this->getIdentifier() . $page->getIdentifier(),
-                $honeypotName
-            );
-        }
-    }
-
-    /**
-     * Necessary to know if honeypot information should be stored in the user session info, or in the anonymous session.
-     */
-    protected function isFrontendUserAuthenticated(): bool
-    {
-        return (bool)$this->context->getPropertyFromAspect('frontend.user', 'isLoggedIn', false);
     }
 
     protected function processVariants(): void
@@ -597,13 +568,70 @@ class FormRuntime implements RootRenderableInterface, \ArrayAccess
             )
         );
         $result = $this->mapAndValidatePage($this->lastDisplayedPage);
+        if ($this->honeypotNameIsMissing) {
+            $result->addError(new Error('The form state does not contain the honeypot name of the submitted page.', 1792099637));
+        }
         if ($result->hasErrors() && !$this->userWentBackToPreviousStep()) {
             $this->currentPage = $this->lastDisplayedPage;
-            /** @var ExtbaseRequestParameters $extbaseRequestParameters */
-            $extbaseRequestParameters = clone $this->request->getAttribute('extbase');
-            $extbaseRequestParameters->setOriginalRequestMappingResults($result);
-            $this->request = $this->request->withAttribute('extbase', $extbaseRequestParameters);
+            $this->setOriginalRequestMappingResults($result);
         }
+        if ($this->removedUploadsValidationResult !== null && $this->currentPage === $this->pageWithRemovedUploads) {
+            $this->setOriginalRequestMappingResults($this->removedUploadsValidationResult);
+        }
+    }
+
+    private function setOriginalRequestMappingResults(Result $result): void
+    {
+        /** @var ExtbaseRequestParameters $extbaseRequestParameters */
+        $extbaseRequestParameters = clone $this->request->getAttribute('extbase');
+        $extbaseRequestParameters->setOriginalRequestMappingResults($result);
+        $this->request = $this->request->withAttribute('extbase', $extbaseRequestParameters);
+    }
+
+    /**
+     * An upload of an earlier page may have been removed after that page was
+     * submitted, see FormState::removeMissingFiles(). Validate the emptied
+     * fields again and show the first page they fail on, instead of letting
+     * the form continue or finish without a required upload.
+     */
+    private function resolveEarlierPageWithRemovedUploads(): void
+    {
+        if ($this->propertyPathsWithRemovedFiles === []) {
+            return;
+        }
+        $currentPageIndex = $this->currentPage?->getIndex() ?? count($this->formDefinition->getPages());
+        foreach ($this->formDefinition->getPages() as $page) {
+            if ($page->getIndex() >= $currentPageIndex) {
+                return;
+            }
+            if ($page === $this->lastDisplayedPage) {
+                continue;
+            }
+            $result = $this->validateRemovedUploadsOfPage($page);
+            if ($result->hasErrors()) {
+                $this->currentPage = $page;
+                $this->pageWithRemovedUploads = $page;
+                $this->removedUploadsValidationResult = $result;
+                return;
+            }
+        }
+    }
+
+    private function validateRemovedUploadsOfPage(Page $page): Result
+    {
+        $result = GeneralUtility::makeInstance(Result::class);
+        foreach ($page->getElementsRecursively() as $element) {
+            $propertyPath = $element->getIdentifier();
+            if (!in_array($propertyPath, $this->propertyPathsWithRemovedFiles, true)
+                || !$this->isRenderableEnabled($element)
+            ) {
+                continue;
+            }
+            $processingRule = $this->formDefinition->getProcessingRule($propertyPath);
+            $processingRule->process($this->formState->getFormValue($propertyPath));
+            $result->forProperty($this->getIdentifier() . '.' . $propertyPath)->merge($processingRule->getProcessingMessages());
+        }
+        return $result;
     }
 
     /**
@@ -1211,7 +1239,7 @@ class FormRuntime implements RootRenderableInterface, \ArrayAccess
         if ($this->request->getAttribute('language') instanceof SiteLanguage) {
             $this->currentSiteLanguage = $this->request->getAttribute('language');
         } else {
-            $languageId = (int)$this->context->getPropertyFromAspect('language', 'id', 0);
+            $languageId = (int)$this->context->getPropertyFromAspect('language', 'id', LanguageMarker::DEFAULT_LANGUAGE);
             $pageId = $this->request->getAttribute('frontend.page.information')?->getId() ?? 0;
             $fakeSiteConfiguration = [
                 'languages' => [
@@ -1274,11 +1302,6 @@ class FormRuntime implements RootRenderableInterface, \ArrayAccess
                 'siteLanguage' => $this->getRequest()->getAttribute('language'),
             ]
         );
-    }
-
-    protected function getFrontendUser(): FrontendUserAuthentication
-    {
-        return $this->request->getAttribute('frontend.user');
     }
 
     protected function isRenderableEnabled(RenderableInterface $renderable): bool

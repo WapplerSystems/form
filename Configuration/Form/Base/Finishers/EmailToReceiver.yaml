@@ -34,6 +34,7 @@ prototypes:
           elements:
             message:
               label: tt_content.finishersDefinition.EmailToReceiver.message.label
+              description: formEditor.elements.Form.finisher.EmailToReceiver.editor.message.description
               config:
                 type: text
                 enableRichtext: true

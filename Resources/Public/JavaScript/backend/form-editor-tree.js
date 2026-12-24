@@ -213,7 +213,7 @@ let FormEditorTree = class FormEditorTree extends Tree {
     nodeMatchesSearchTerm(node, term) {
         return node.name.toLowerCase().includes(term)
             || node.identifier.toLowerCase().includes(term)
-            || (node.note && node.note.toLowerCase().includes(term));
+            || (node.note !== undefined && node.note.toLowerCase().includes(term));
     }
     async loadData() {
         this.loading = false;

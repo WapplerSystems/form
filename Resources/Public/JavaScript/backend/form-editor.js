@@ -14,6 +14,7 @@
  * Module: @typo3/form/backend/form-editor
  */
 import Notification from '@typo3/backend/notification.js';
+import '@typo3/backend/number-input-wheel-guard.js';
 import * as Core from '@typo3/form/backend/form-editor/core.js';
 import { cloneDeep } from 'lodash-es';
 import failsafeLabels from '~labels/form.form_editor_fail_safe_error_handling_javascript';
@@ -169,7 +170,7 @@ export class FormEditor {
             type: formElementType,
             identifier: identifier,
             label: formElementDefinition.label || formElementType
-        }, undefined, undefined, undefined, disablePublishersOnSet);
+        }, undefined, undefined, false, disablePublishersOnSet);
     }
     removeFormElement(_formElementToRemove, disablePublishersOnSet) {
         this.saveApplicationState();
@@ -407,7 +408,7 @@ export class FormEditor {
      */
     run() {
         if (this.isRunning) {
-            throw 'You can not run the app twice (1473200696)';
+            throw new Error('You can not run the app twice (1473200696)');
         }
         try {
             this.bootstrap();

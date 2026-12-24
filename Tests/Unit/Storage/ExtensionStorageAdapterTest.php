@@ -20,6 +20,7 @@ use TYPO3\CMS\Form\Domain\Configuration\PersistenceConfigurationService;
 use TYPO3\CMS\Form\Mvc\Configuration\ConfigurationManagerInterface as ExtFormConfigurationManagerInterface;
 use TYPO3\CMS\Form\Mvc\Configuration\YamlSource;
 use TYPO3\CMS\Form\Storage\ExtensionStorageAdapter;
+use TYPO3\CMS\Form\Storage\FormDefinitionMetadataExtractor;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 final class ExtensionStorageAdapterTest extends UnitTestCase
@@ -48,6 +49,7 @@ final class ExtensionStorageAdapterTest extends UnitTestCase
             $this->createStub(ResourceFactory::class),
             $storageConfiguration,
             $this->createStub(FrontendInterface::class),
+            new FormDefinitionMetadataExtractor(),
         );
     }
 

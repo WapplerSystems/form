@@ -187,12 +187,16 @@ function _validationErrorsModalSetup(modalContent, validationResults) {
                         }
                         const validationError = validationErrorTemplate?.cloneNode();
                         validationError?.replaceChildren(document.createTextNode(propertyLabel ? `${propertyLabel}: ${validationMessage}` : validationMessage));
-                        validationErrorGroup.querySelector(getHelper().getDomElementDataIdentifierSelector('validationErrorGroupItems'))?.append(validationError);
+                        if (validationError) {
+                            validationErrorGroup.querySelector(getHelper().getDomElementDataIdentifierSelector('validationErrorGroupItems'))?.append(validationError);
+                        }
                     }
                     else {
                         const validationError = validationErrorTemplate?.cloneNode();
                         validationError?.replaceChildren(document.createTextNode(propertyLabel ? `${propertyLabel}: ${validationMessage}` : validationMessage));
-                        validationErrors?.append(validationError);
+                        if (validationError) {
+                            validationErrors?.append(validationError);
+                        }
                     }
                 });
             }

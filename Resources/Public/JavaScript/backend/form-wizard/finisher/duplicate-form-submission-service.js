@@ -46,7 +46,7 @@ export class DuplicateFormSubmissionService {
         }
         return {
             success: false,
-            errors: [data?.message]
+            errors: [data?.message ?? '']
         };
     }
 }

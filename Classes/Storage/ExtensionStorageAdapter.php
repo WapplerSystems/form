@@ -46,6 +46,7 @@ class ExtensionStorageAdapter extends AbstractFileStorageAdapter implements Stor
         protected readonly PersistenceConfigurationService $storageConfiguration,
         #[Autowire(service: 'cache.runtime')]
         protected readonly FrontendInterface $runtimeCache,
+        protected readonly FormDefinitionMetadataExtractor $metadataExtractor,
     ) {}
 
     public function getTypeIdentifier(): string
@@ -168,10 +169,6 @@ class ExtensionStorageAdapter extends AbstractFileStorageAdapter implements Stor
                 continue;
             }
 
-            if (!$this->hasValidFileExtension($identifier)) {
-                continue;
-            }
-
             $readOnly = !$this->storageConfiguration->isAllowedToSaveToExtensionPaths();
             $formMetadata = $formMetadata->withReadOnly($readOnly);
 
@@ -228,7 +225,7 @@ class ExtensionStorageAdapter extends AbstractFileStorageAdapter implements Stor
     }
 
     /**
-     * Retrieves yaml files from extension folders for further processing.
+     * Retrieves *.form.yaml files from extension folders for further processing.
      * At this time it's not determined yet, whether these files contain form data.
      *
      * @return string[]
@@ -238,7 +235,7 @@ class ExtensionStorageAdapter extends AbstractFileStorageAdapter implements Stor
         $filesFromExtensionFolders = [];
         foreach ($this->getAccessibleExtensionFolders() as $relativePath => $fullPath) {
             foreach (new \DirectoryIterator($fullPath) as $fileInfo) {
-                if ($fileInfo->getExtension() !== 'yaml') {
+                if (!$fileInfo->isFile() || !$this->hasValidFileExtension($fileInfo->getFilename())) {
                     continue;
                 }
                 $filesFromExtensionFolders[] = $relativePath . $fileInfo->getFilename();
@@ -261,7 +258,7 @@ class ExtensionStorageAdapter extends AbstractFileStorageAdapter implements Stor
             if ($rawYamlContent === false) {
                 throw new NoSuchFileException(sprintf('YAML file "%s" could not be loaded', $persistenceIdentifier), 1524684462);
             }
-            $yaml = $this->extractMetaDataFromCouldBeFormDefinition($rawYamlContent);
+            $yaml = $this->metadataExtractor->extract($rawYamlContent);
             $this->generateErrorsIfFormDefinitionIsInvalidOrHasInvalidFileExtension($yaml, $persistenceIdentifier);
             return FormMetadata::createFromYaml(
                 $yaml,
