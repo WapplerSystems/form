@@ -21,6 +21,7 @@ use Doctrine\DBAL\ParameterType;
 use Symfony\Component\Yaml\Yaml;
 use TYPO3\CMS\Core\Configuration\FlexForm\FlexFormTools;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
@@ -657,10 +658,6 @@ final class PowermailMigrationService
     }
 
     /**
-     * Ensure a folder path exists inside the given storage, creating any missing
-     * parent folders along the way.
-     */
-    /**
      * Switch the tt_content Powermail plugins (CType "powermail_pi1") that embed the given
      * Powermail form over to the ext:form plugin (CType "form_formframework"), pointing to the
      * migrated form definition. Idempotent: already-converted plugins are no longer
@@ -694,7 +691,6 @@ final class PowermailMigrationService
                     'tt_content',
                     [
                         'CType' => 'form_formframework',
-                        'list_type' => '',
                         'pi_flexform' => $this->buildFormPluginFlexform($persistenceIdentifier),
                     ],
                     ['uid' => (int)$row['uid']],
@@ -728,6 +724,10 @@ final class PowermailMigrationService
             . '</T3FlexForms>' . "\n";
     }
 
+    /**
+     * Ensure a folder path exists inside the given storage, creating any missing
+     * parent folders along the way.
+     */
     private function ensureFolder(ResourceStorage $storage, string $folderPath): Folder
     {
         $folder = $storage->getRootLevelFolder();
@@ -790,6 +790,8 @@ final class PowermailMigrationService
             $qb->andWhere($qb->expr()->eq('uid', $qb->createNamedParameter($onlyFormUid, ParameterType::INTEGER)));
         }
 
+        $this->restrictToLiveRecords($qb);
+
         return $qb->executeQuery()->fetchAllAssociative();
     }
 
@@ -808,6 +810,8 @@ final class PowermailMigrationService
         if ($language === 0) {
             $qb->andWhere($qb->expr()->eq('l10n_parent', $qb->createNamedParameter(0, ParameterType::INTEGER)));
         }
+
+        $this->restrictToLiveRecords($qb);
 
         return $qb->executeQuery()->fetchAllAssociative();
     }
@@ -828,6 +832,23 @@ final class PowermailMigrationService
             $qb->andWhere($qb->expr()->eq('l10n_parent', $qb->createNamedParameter(0, ParameterType::INTEGER)));
         }
 
+        $this->restrictToLiveRecords($qb);
+
         return $qb->executeQuery()->fetchAllAssociative();
+    }
+
+    /**
+     * Only records that Powermail itself renders: neither deleted nor hidden. The default
+     * restrictions read deleted/hidden from the TCA, which is gone once Powermail has been
+     * uninstalled - the migration then picked up deleted and hidden pages and fields. So
+     * the restriction is spelled out instead of relying on the TCA.
+     */
+    private function restrictToLiveRecords(QueryBuilder $qb): void
+    {
+        $qb->getRestrictions()->removeAll();
+        $qb->andWhere(
+            $qb->expr()->eq('deleted', $qb->createNamedParameter(0, ParameterType::INTEGER)),
+            $qb->expr()->eq('hidden', $qb->createNamedParameter(0, ParameterType::INTEGER)),
+        );
     }
 }
