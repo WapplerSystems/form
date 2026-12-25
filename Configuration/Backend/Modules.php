@@ -60,7 +60,7 @@ return [
         'position' => ['after' => 'system_log'],
         'access' => 'user',
         'path' => '/module/form/log',
-        'iconIdentifier' => 'actions-envelope',
+        'iconIdentifier' => 'module-form-log',
         'labels' => 'form.modules.form_log',
         'extensionName' => 'Form',
         'controllerActions' => [
@@ -85,7 +85,7 @@ return [
         'position' => ['after' => 'web_FormFormbuilder'],
         'access' => 'user',
         'path' => '/module/form/submissions',
-        'iconIdentifier' => 'content-form',
+        'iconIdentifier' => 'module-form-submissions',
         'labels' => 'form.modules.form_submissions',
         'inheritNavigationComponentFromMainModule' => false,
         'extensionName' => 'Form',
