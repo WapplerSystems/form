@@ -68,7 +68,7 @@ final class ApplySiteSenderToEmailFinisher
         if (!$site instanceof Site) {
             return;
         }
-        $senders = $site->getAttribute('senders');
+        $senders = $site->getConfiguration()['senders'] ?? null;
         if (!is_array($senders)) {
             return;
         }
