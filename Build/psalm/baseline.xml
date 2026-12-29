@@ -5,9 +5,4 @@
       <code><![CDATA[(string)$this->coreUriBuilder->buildUriFromRoute('form_manager')]]></code>
     </TaintedRedirect>
   </file>
-  <file src="Classes/Service/FormTransferService.php">
-    <InaccessibleProperty>
-      <code><![CDATA[$node->nodeValue]]></code>
-    </InaccessibleProperty>
-  </file>
 </files>
