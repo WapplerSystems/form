@@ -14,6 +14,10 @@ paths and the FAL config keeps working without changes.
 Every addition is backwards compatible: existing forms keep working and features degrade
 gracefully (e.g. without JavaScript, or for forms that don't use them).
 
+## Demo
+
+Live demo on the TYPO3 v14 playground: <https://v14.typo3-playground.wappler.systems/form-wapplersystems>
+
 ## Why fork?
 
 The TYPO3 core `form` sysext is intentionally minimal in places where editor workflows
